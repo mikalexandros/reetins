@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reetins</title>
+<style>
+/* Ontwerp: één kolom, donker, één accentkleur, cijfers in monospace. */
+:root{
+  --bg:#0b0b0c; --vlak:#141415; --lijn:#2c2c2f; --tekst:#e8e8e8; --dim:#97979b;
+  --accent:#ff9d2e; --fout:#ff7a6b;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tekst);font:16px/1.45 var(--sans)}
+#app{max-width:640px;margin:0 auto;padding:16px 16px 64px;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3,p{margin:0}
+h1{font-size:20px;letter-spacing:.02em}
+h2{font-size:22px;line-height:1.2;text-wrap:balance}
+h3{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.dim{color:var(--dim)}
+.mono,.tabel td,.keuze button,.tel{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;padding:0 16px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--dim)}
+button:disabled{opacity:.45;cursor:default}
+button.hoofd{background:var(--accent);border-color:var(--accent);color:#141414;font-weight:600}
+button.tekst{border-color:transparent;background:none;padding:0 8px;color:var(--dim)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input{width:100%;min-height:48px;padding:0 12px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px}
+label{display:block;margin-bottom:6px;font-size:14px;color:var(--dim)}
+.veld{flex:1}
+.rij2{display:flex;gap:12px;align-items:flex-end}
+.kolom{display:flex;flex-direction:column;gap:12px}
+.melding{padding:10px 12px;border:1px solid var(--fout);border-radius:4px;color:var(--fout)}
+
+.balk{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.balk .wie{margin-left:auto}
+nav{display:flex;gap:8px}
+nav button{flex:1}
+nav button[aria-current="page"]{border-color:var(--accent);color:var(--accent)}
+
+.lijst{display:flex;flex-direction:column;border-top:1px solid var(--lijn)}
+.film{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 4px;
+  text-align:left;background:none;border:0;border-bottom:1px solid var(--lijn);border-radius:0}
+.film:hover:not(:disabled){background:var(--vlak)}
+.film .titel{font-weight:600}
+.film .actie{color:var(--accent)}
+.film .uitslag{font-family:var(--mono);font-size:14px;text-align:right;white-space:nowrap}
+
+.keuze{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.keuze button{min-height:52px;padding:0}
+.keuze button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#141414;font-weight:700}
+
+.blok{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px}
+.tabelkader{overflow-x:auto}
+.tabel{width:100%;border-collapse:collapse}
+.tabel th,.tabel td{padding:10px 8px;border-bottom:1px solid var(--lijn);text-align:right;font-weight:400}
+.tabel th:first-child,.tabel td:first-child{text-align:left;font-family:var(--sans);color:var(--dim)}
+.tabel thead th{color:var(--tekst);font-weight:600}
+.tabel tr.sterk td{color:var(--tekst);font-weight:700}
+.tabel tr.sterk td:first-child{color:var(--tekst)}
+.tabel td.won,.tabel th.won{color:var(--accent)}
+.onthul tbody tr{animation:in .4s ease both;animation-delay:calc(var(--i) * .25s)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.onthul tbody tr{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ---------- Opslag (enige plek die de database kent; later te vervangen door Supabase) ---------- */
+const opslag = {
+  db: null,
+  async init(){
+    try{ this.db = window.claude ? await Promise.race([claude.use("db"), new Promise(r=>setTimeout(()=>r(null),10000))]) : null; }
+    catch(e){ this.db = null; }
+    return !!this.db;
+  },
+  abonneer(pad, naarState, bijFout){ return this.db.collection(pad).onSnapshot(s=>naarState(s.docs.map(d=>({id:d.id, ...d.data()}))), bijFout); },
+  async voegFilmToe(film){ return (await this.db.collection("films").add(film)).id; },
+  async bewaarInvoer(filmId, speler, waarden){ return this.db.collection("invoer").doc(filmId+"_"+speler).set({film:filmId, speler, ...waarden}); }
+};
+
+/* ---------- Spelregels ---------- */
+const SP = ["alex","senne"], NAAM = {alex:"Alex", senne:"Senne"}, K = ["vooraf","achteraf","eigen"];
+const WAARDEN = [0.5,1,1.5,2,2.5,3,3.5,4,4.5,5];
+const ander = s => s==="alex" ? "senne" : "alex";
+const punten = (voorspeld, echt) => Math.max(0, 10 - 2*Math.abs(voorspeld - echt));
+const f = (n,d=1) => n==null ? "–" : n.toFixed(d).replace(".",",");
+
+const S = { me:null, scherm:"naam", filmId:null, films:{}, invoer:{}, klaar:{films:false,invoer:false},
+  traag:false, fout:"", melding:"", draft:{}, bezig:false, toevoegen:false, nieuw:{titel:"",jaar:""},
+  animFilm:null, wachtOpFocus:false };
+
+const bewaard = (fid,s,k) => { const d = S.invoer[fid+"_"+s]; return d && typeof d[k]==="number" ? d[k] : null; };
+const actueel = (fid,k) => { const dr = S.draft[fid]; return dr && k in dr ? dr[k] : bewaard(fid,S.me,k); };
+const voorKlaar = fid => SP.every(s=>bewaard(fid,s,"vooraf")!=null);
+const alles = fid => SP.every(s=>K.every(k=>bewaard(fid,s,k)!=null));
+const achterKlaar = (fid,s) => bewaard(fid,s,"achteraf")!=null && bewaard(fid,s,"eigen")!=null;
+const stap = fid => alles(fid) ? "onthuld" : voorKlaar(fid) ? "achteraf" : "vooraf";
+const filmsLijst = () => Object.values(S.films).sort((a,b)=>(b.ts||0)-(a.ts||0));
+
+function scores(fid){ // alleen aanroepen bij stap "onthuld"
+  const r = {};
+  for(const s of SP){
+    const e = bewaard(fid, ander(s), "eigen");
+    const v = punten(bewaard(fid,s,"vooraf"), e), a = punten(bewaard(fid,s,"achteraf"), e);
+    r[s] = {v, a, g:(v+a)/2};
+  }
+  r.winnaar = r.alex.g>r.senne.g ? "alex" : r.senne.g>r.alex.g ? "senne" : null;
+  return r;
+}
+
+function stand(){
+  const t = {}; SP.forEach(s=>t[s]={v:0,a:0,g:0,w:0,n:0});
+  for(const fl of filmsLijst()){
+    if(stap(fl.id)!=="onthuld") continue;
+    const sc = scores(fl.id);
+    for(const s of SP){ t[s].v+=sc[s].v; t[s].a+=sc[s].a; t[s].g+=sc[s].g; t[s].n++; }
+    if(sc.winnaar) t[sc.winnaar].w++;
+  }
+  const rij = SP.map(s=>({s, n:t[s].n, v:t[s].n?t[s].v/t[s].n:null, a:t[s].n?t[s].a/t[s].n:null, g:t[s].n?t[s].g/t[s].n:null, w:t[s].w}));
+  rij.forEach(r=>r.rang = r.n ? 1 + rij.filter(x=>x.g>r.g).length : null);
+  return rij.sort((x,y)=>(y.g??-1)-(x.g??-1));
+}
+
+/* ---------- Kleine DOM-helper (alle tekst via tekstknopen) ---------- */
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(v==null || v===false) continue;
+    if(k==="class") e.className = v;
+    else if(k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v===true ? "" : v);
+  }
+  for(const c of kids.flat()){ if(c==null || c===false) continue; e.append(c); }
+  return e;
+}
+const app = document.getElementById("app");
+
+/* ---------- Schermen ---------- */
+function naamScherm(){
+  const fout = h("p",{class:"melding",role:"alert",hidden:true});
+  const inp = h("input",{id:"naam",type:"text",autocomplete:"off",autocapitalize:"words",spellcheck:"false",required:true});
+  const form = h("form",{class:"kolom",onsubmit:e=>{
+    e.preventDefault();
+    const n = inp.value.trim().toLowerCase();
+    if(!SP.includes(n)){ fout.textContent = "Onbekende naam. Vul Alex of Senne in."; fout.hidden = false; return; }
+    S.me = n; S.scherm = "overzicht"; render();
+  }},
+    h("div",{}, h("label",{for:"naam"},"Wie ben je?"), inp),
+    fout,
+    h("button",{class:"hoofd",type:"submit"},"Verder"));
+  return [h("h1",{},"Reetins"), h("p",{class:"dim"},"Typ je naam: Alex of Senne."), form];
+}
+
+function kop(){
+  const nav = (id,tekst)=>h("button",{type:"button","aria-current":S.scherm===id||(id==="overzicht"&&S.scherm==="film")?"page":null,onclick:()=>{S.scherm=id;S.melding="";render();scrollTo(0,0)}},tekst);
+  return h("header",{class:"kolom"},
+    h("div",{class:"balk"}, h("h1",{},"Reetins"), h("span",{class:"wie dim"},NAAM[S.me]),
+      h("button",{class:"tekst",type:"button",onclick:()=>{S.me=null;S.scherm="naam";S.draft={};S.toevoegen=false;S.melding="";render()}},"Wissel speler")),
+    h("nav",{}, nav("overzicht","Films"), nav("stand","Leaderboard")));
+}
+
+function filmRij(fl, rechts, onder){
+  return h("button",{class:"film",type:"button",onclick:()=>openFilm(fl.id)},
+    h("span",{}, h("span",{class:"titel"}, fl.titel + (fl.jaar ? " ("+fl.jaar+")" : "")), h("br"), h("span",{class:"dim"}, onder)),
+    rechts);
+}
+
+function overzicht(){
+  const o = ander(S.me), aanJou = [], wacht = [], klaar = [];
+  for(const fl of filmsLijst()){
+    const st = stap(fl.id);
+    if(st==="onthuld") klaar.push(fl);
+    else if(st==="vooraf" ? bewaard(fl.id,S.me,"vooraf")==null : !achterKlaar(fl.id,S.me)) aanJou.push(fl);
+    else wacht.push(fl);
+  }
+  const sectie = (titel, rijen) => rijen.length ? h("section",{class:"kolom"}, h("h3",{},titel), h("div",{class:"lijst"},rijen)) : null;
+
+  const form = h("form",{class:"blok",onsubmit:async e=>{
+    e.preventDefault();
+    const titel = S.nieuw.titel.trim(), jaar = S.nieuw.jaar.trim();
+    if(!titel) return;
+    if(jaar && !(/^\d{4}$/.test(jaar) && +jaar>=1888 && +jaar<=2100)){ S.melding = "Jaar moet uit vier cijfers bestaan, bijvoorbeeld 1999."; render(); return; }
+    try{
+      const id = await opslag.voegFilmToe({titel, jaar: jaar?+jaar:null, door:S.me, ts:Date.now()});
+      S.nieuw = {titel:"",jaar:""}; S.toevoegen = false; S.melding = ""; openFilm(id);
+    }catch(err){ S.melding = "Toevoegen mislukt ("+(err&&err.code||"fout")+"). Probeer opnieuw."; render(); }
+  }},
+    h("div",{class:"rij2"},
+      h("div",{class:"veld"}, h("label",{for:"titel"},"Titel"), h("input",{id:"titel",type:"text",maxlength:"120",required:true,value:S.nieuw.titel,oninput:e=>S.nieuw.titel=e.target.value})),
+      h("div",{style:"width:96px"}, h("label",{for:"jaar"},"Jaar"), h("input",{id:"jaar",type:"text",inputmode:"numeric",maxlength:"4",placeholder:"optioneel",value:S.nieuw.jaar,oninput:e=>S.nieuw.jaar=e.target.value}))),
+    h("div",{class:"rij2"}, h("button",{class:"hoofd",type:"submit",style:"flex:1"},"Toevoegen"),
+      h("button",{type:"button",onclick:()=>{S.toevoegen=false;render()}},"Annuleer")));
+
+  const leeg = !filmsLijst().length;
+  return [kop(), meldingEl(),
+    S.toevoegen ? form : h("button",{class:"hoofd",type:"button",onclick:()=>{S.toevoegen=true;render();document.getElementById("titel").focus()}},"Film toevoegen"),
+    !S.klaar.films||!S.klaar.invoer ? h("p",{class:"dim"}, S.traag ? "Gegevens nog niet binnen. Controleer je verbinding." : "Laden…") : null,
+    S.klaar.films&&S.klaar.invoer&&leeg ? h("p",{class:"dim"},"Nog geen films.") : null,
+    sectie("Aan jou", aanJou.map(fl=>filmRij(fl, null, (stap(fl.id)==="vooraf"?"Vooraf invullen":"Achteraf invullen")+" · door "+NAAM[fl.door]))),
+    sectie("Wachten op "+NAAM[o], wacht.map(fl=>filmRij(fl, null, stap(fl.id)==="vooraf"?"Vooraf: "+NAAM[o]+" nog niet klaar":"Achteraf: "+NAAM[o]+" nog niet klaar"))),
+    sectie("Afgerond", klaar.map(fl=>{const sc=scores(fl.id);
+      return filmRij(fl, h("span",{class:"uitslag"}, "A "+f(sc.alex.g)+" · S "+f(sc.senne.g)), sc.winnaar?"Gewonnen door "+NAAM[sc.winnaar]:"Gelijkspel");}))
+  ];
+}
+
+function meldingEl(){ return S.fout ? h("p",{class:"melding",role:"alert"},S.fout) : S.melding ? h("p",{class:"melding",role:"alert"},S.melding) : null; }
+
+function keuze(fid, sleutel, label){
+  const huidig = actueel(fid, sleutel);
+  const groep = h("div",{class:"keuze",role:"group","aria-label":label});
+  for(const w of WAARDEN){
+    groep.append(h("button",{type:"button","aria-pressed":huidig===w?"true":"false",onclick:()=>{
+      (S.draft[fid] ||= {})[sleutel] = w; render();
+    }}, f(w)));
+  }
+  return h("div",{}, h("label",{},label), groep);
+}
+
+function bewaarKnop(fid, sleutels){
+  const klaar = sleutels.every(k=>actueel(fid,k)!=null);
+  const gewijzigd = sleutels.some(k=>actueel(fid,k)!==bewaard(fid,S.me,k));
+  return h("button",{class:"hoofd",type:"button",disabled:!klaar||!gewijzigd||S.bezig,onclick:()=>bewaar(fid,sleutels)},
+    S.bezig ? "Opslaan…" : (!gewijzigd && klaar ? "Opgeslagen" : "Opslaan"));
+}
+
+async function bewaar(fid, sleutels){
+  const w = {};
+  for(const k of K) w[k] = sleutels.includes(k) ? actueel(fid,k) : bewaard(fid,S.me,k);
+  S.bezig = true; S.melding = ""; render();
+  try{
+    await opslag.bewaarInvoer(fid, S.me, w);
+    if(S.draft[fid]){ sleutels.forEach(k=>delete S.draft[fid][k]); }
+  }catch(err){ S.melding = "Opslaan mislukt ("+(err&&err.code||"fout")+"). Probeer opnieuw."; }
+  S.bezig = false; render();
+}
+
+function openFilm(id){
+  S.filmId = id; S.scherm = "film"; S.melding = "";
+  render(); scrollTo(0,0);
+}
+
+function filmScherm(){
+  const fl = S.films[S.filmId];
+  if(!fl) return [kop(), h("p",{class:"dim"}, S.klaar.films ? "Film niet gevonden." : "Laden…")];
+  const fid = fl.id, st = stap(fid), o = ander(S.me);
+  const kopje = [
+    h("button",{class:"tekst",type:"button",style:"align-self:flex-start",onclick:()=>{S.scherm="overzicht";S.melding="";render();scrollTo(0,0)}},"← Films"),
+    h("div",{class:"kolom",style:"gap:4px"}, h("h2",{},fl.titel+(fl.jaar?" ("+fl.jaar+")":"")), h("p",{class:"dim"},"Toegevoegd door "+NAAM[fl.door]))
+  ];
+  if(st==="onthuld"){
+    const animeer = S.animFilm===fid;
+    return [kop(), ...kopje, meldingEl(),
+      h("section",{class:"kolom"}, h("h3",{},"Onthulling"), waardeTabel(fid, animeer)),
+      h("section",{class:"kolom"}, h("h3",{},"Leaderboard"), standTabel())];
+  }
+  const voortgang = (k)=>SP.map(s=>{
+    const klaar = k==="vooraf" ? bewaard(fid,s,"vooraf")!=null : achterKlaar(fid,s);
+    return h("td",{}, klaar?"ingevuld":"open");
+  });
+  const status = h("div",{class:"tabelkader"}, h("table",{class:"tabel"},
+    h("thead",{}, h("tr",{}, h("th",{},""), SP.map(s=>h("th",{}, NAAM[s]+(s===S.me?" (jij)":""))))),
+    h("tbody",{}, h("tr",{}, h("td",{},"Vooraf"), voortgang("vooraf")), h("tr",{}, h("td",{},"Achteraf"), voortgang("achteraf")))));
+
+  const vooraf = h("section",{class:"blok"}, h("h3",{},"1. Vooraf"),
+    keuze(fid,"vooraf","Wat geeft "+NAAM[o]+" volgens jou?"), bewaarKnop(fid,["vooraf"]),
+    bewaard(fid,S.me,"vooraf")!=null && bewaard(fid,o,"vooraf")==null ? h("p",{class:"dim"},"Wachten op "+NAAM[o]+".") : null);
+
+  const achteraf = st==="vooraf"
+    ? h("section",{class:"blok"}, h("h3",{},"2. Achteraf"), h("p",{class:"dim"},"Opent zodra beide voorspellingen vooraf binnen zijn."))
+    : h("section",{class:"blok"}, h("h3",{},"2. Achteraf"),
+        keuze(fid,"achteraf","Wat geeft "+NAAM[o]+" volgens jou, nu je de film zag?"),
+        keuze(fid,"eigen","Jouw eigen rating"),
+        bewaarKnop(fid,["achteraf","eigen"]),
+        achterKlaar(fid,S.me) && !achterKlaar(fid,o) ? h("p",{class:"dim"},"Wachten op "+NAAM[o]+".") : null,
+        h("p",{class:"dim"},"De onthulling volgt zodra alle zes waarden binnen zijn. Tot dan kun je je eigen invoer aanpassen."));
+
+  return [kop(), ...kopje, meldingEl(), h("section",{class:"kolom"}, h("h3",{},"Voortgang"), status), vooraf, achteraf];
+}
+
+function waardeTabel(fid, animeer){
+  const sc = scores(fid);
+  const waarde = (s,k)=>f(bewaard(fid,s,k));
+  const tel = (v,vertraging)=>h("span",{class:animeer?"tel":null,"data-naar":v,"data-vertraging":vertraging}, f(v));
+  const rijen = [
+    ["Voorspelling vooraf", s=>waarde(s,"vooraf")],
+    ["Voorspelling achteraf", s=>waarde(s,"achteraf")],
+    ["Echte rating", s=>waarde(s,"eigen")],
+    ["Score vooraf", (s,i)=>tel(sc[s].v,i*250+200)],
+    ["Score achteraf", (s,i)=>tel(sc[s].a,i*250+200)],
+    ["Gemiddelde", (s,i)=>tel(sc[s].g,i*250+200)]
+  ];
+  const tbody = h("tbody",{}, rijen.map(([lab,fn],i)=>
+    h("tr",{class:i===5?"sterk":null,style:"--i:"+i}, h("td",{},lab), SP.map(s=>h("td",{class:i===5&&sc.winnaar===s?"won":null}, fn(s,i))))));
+  const tabel = h("table",{class:"tabel"+(animeer?" onthul":"")},
+    h("thead",{}, h("tr",{}, h("th",{},""), SP.map(s=>h("th",{class:sc.winnaar===s?"won":null}, NAAM[s])))), tbody);
+  if(animeer) requestAnimationFrame(tellen);
+  return h("div",{class:"kolom"},
+    h("div",{class:"tabelkader"},tabel),
+    h("p",{},sc.winnaar ? "Gewonnen door "+NAAM[sc.winnaar]+"." : "Gelijkspel."),
+    h("p",{class:"dim"},"Voorspelling = wat die speler dacht dat de ander geeft. Score = 10 − 2 × afwijking, minimaal 0."));
+}
+
+function tellen(){ // enige animatie: scores tellen op tijdens de onthulling
+  const els = [...document.querySelectorAll(".tel")];
+  if(!els.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  els.forEach(e=>e.textContent = f(0));
+  const t0 = performance.now();
+  (function tik(t){
+    let klaar = true;
+    for(const e of els){
+      const p = Math.max(0, Math.min(1, (t-t0-(+e.dataset.vertraging))/700));
+      e.textContent = f(+e.dataset.naar*p); if(p<1) klaar = false;
+    }
+    if(!klaar) requestAnimationFrame(tik);
+  })(t0);
+}
+
+function standTabel(){
+  const r = stand(), aantal = r.reduce((a,x)=>a+x.n,0);
+  const rij = (lab,fn,sterk)=>h("tr",{class:sterk?"sterk":null}, h("td",{},lab), r.map(x=>h("td",{}, fn(x))));
+  return h("div",{class:"kolom"},
+    h("div",{class:"tabelkader"}, h("table",{class:"tabel"},
+      h("thead",{}, h("tr",{}, h("th",{},""), r.map(x=>h("th",{class:x.rang===1?"won":null}, (x.rang?x.rang+". ":"")+NAAM[x.s])))),
+      h("tbody",{},
+        rij("Totaalgemiddelde", x=>f(x.g,2), true),
+        rij("Gem. vooraf", x=>f(x.v,2)),
+        rij("Gem. achteraf", x=>f(x.a,2)),
+        rij("Gewonnen", x=>String(x.w)),
+        rij("Gespeeld", x=>String(x.n))))),
+    !aantal ? h("p",{class:"dim"},"Nog geen afgeronde films.") : null);
+}
+
+function standScherm(){
+  const klaar = filmsLijst().filter(fl=>stap(fl.id)==="onthuld");
+  return [kop(), meldingEl(),
+    h("section",{class:"kolom"}, h("h3",{},"Stand"), standTabel()),
+    h("section",{class:"kolom"}, h("h3",{},"Filmgeschiedenis"),
+      klaar.length ? klaar.map(fl=>h("div",{class:"blok"}, h("h2",{style:"font-size:18px"}, fl.titel+(fl.jaar?" ("+fl.jaar+")":"")), waardeTabel(fl.id,false)))
+                   : h("p",{class:"dim"},"Nog geen afgeronde films."))];
+}
+
+/* ---------- Weergave ---------- */
+function render(){
+  const y = scrollY;
+  const inhoud = S.scherm==="naam" || !S.me ? naamScherm()
+    : S.scherm==="film" ? filmScherm()
+    : S.scherm==="stand" ? standScherm() : overzicht();
+  app.replaceChildren(...inhoud.filter(Boolean));
+  scrollTo(0,y);
+}
+function bijWijziging(){ // niet opnieuw tekenen terwijl iemand typt
+  const a = document.activeElement;
+  if(a && a.tagName==="INPUT" && S.scherm!=="naam"){ S.wachtOpFocus = true; return; }
+  render();
+}
+document.addEventListener("focusout",()=>{
+  if(!S.wachtOpFocus) return;
+  setTimeout(()=>{ const a=document.activeElement; if(!(a&&a.tagName==="INPUT")){ S.wachtOpFocus=false; render(); } },300);
+});
+
+/* ---------- Start ---------- */
+(async function(){
+  render();
+  if(!(await opslag.init())){ S.fout = "Opslag niet beschikbaar. Open Reetins via claude.ai en log in."; render(); return; }
+  setTimeout(()=>{ if(!(S.klaar.films&&S.klaar.invoer)){ S.traag = true; render(); } },10000);
+  const fout = e=>{ S.fout = "Verbinding verloren ("+(e&&e.code||"fout")+"). Herlaad de pagina."; render(); };
+  opslag.abonneer("films", rijen=>{
+    S.films = {}; rijen.forEach(r=>S.films[r.id]=r); S.klaar.films = true; bijWijziging();
+  }, fout);
+  opslag.abonneer("invoer", rijen=>{
+    const vooraf = new Set(Object.keys(S.films).filter(id=>stap(id)==="onthuld"));
+    S.invoer = {}; rijen.forEach(r=>S.invoer[r.id]=r); S.klaar.invoer = true;
+    if(S.scherm==="film" && S.filmId && !vooraf.has(S.filmId) && stap(S.filmId)==="onthuld"){
+      S.animFilm = S.filmId; setTimeout(()=>{ S.animFilm = null; }, 2500);
+    }
+    bijWijziging();
+  }, fout);
+})();
+</script>
+</body>
+</html>
