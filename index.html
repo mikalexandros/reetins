@@ -7,7 +7,7 @@
 <style>
 /* Ontwerp: één kolom, donker, één accentkleur, cijfers in monospace. */
 :root{
-  --bg:#0b0b0c; --vlak:#141415; --hover:#1c1c1f; --lijn:#2c2c2f; --tekst:#e8e8e8; --dim:#97979b;
+  --bg:#0b0b0c; --vlak:#141415; --hover:#1c1c1f; --lijn:#2c2c2f; --spoor:#26272a; --tekst:#e8e8e8; --dim:#97979b;
   --accent:#ff9d2e; --fout:#ff7a6b;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
@@ -15,13 +15,13 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tekst);font:16px/1.45 var(--sans)}
-#app{max-width:640px;margin:0 auto;padding:16px 16px 64px;display:flex;flex-direction:column;gap:20px}
+#app{max-width:640px;margin:0 auto;padding:16px 16px 64px;display:flex;flex-direction:column;gap:24px}
 h1,h2,h3,p{margin:0}
 h1{font-size:20px;letter-spacing:.02em}
 h2{font-size:22px;line-height:1.2;text-wrap:balance}
 h3{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
 .dim{color:var(--dim)}
-.mono,.tabel td,.tel,.uitslag,.stappen{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mono,.tabel td,.tel,.uitslag,.stappen,.roomtag,.chip,.getal{font-family:var(--mono);font-variant-numeric:tabular-nums}
 button,input{font:inherit;color:inherit}
 button{min-height:48px;padding:0 16px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px;cursor:pointer;
   transition:background-color .1s,border-color .1s}
@@ -35,38 +35,59 @@ button.tekst:hover:not(:disabled){color:var(--tekst);border-color:transparent}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 input[type=text]{width:100%;min-height:48px;padding:0 12px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px}
 input[type=file]{display:none}
+input.code,.codevast{font-family:var(--mono);font-size:28px;letter-spacing:.3em;font-weight:700}
+input.code{min-height:64px;text-align:center}
 label{display:block;margin-bottom:6px;font-size:14px;color:var(--dim)}
 .veld{flex:1}
 .rij2{display:flex;gap:12px;align-items:flex-end}
 .kolom{display:flex;flex-direction:column;gap:12px}
 .melding{padding:10px 12px;border:1px solid var(--fout);border-radius:4px;color:var(--fout)}
 
-.balk{display:flex;align-items:center;gap:8px}
+/* Kop en tabs */
+.balk{display:flex;align-items:center;gap:10px}
+.roomtag{font-size:13px;color:var(--dim);padding:2px 6px;border:1px solid var(--lijn);border-radius:2px;white-space:nowrap}
 .balk .wie{margin-left:auto}
-nav{display:flex;gap:8px}
-nav button{flex:1}
-nav button[aria-current="page"]{border-color:var(--accent);color:var(--accent)}
+nav{display:flex;border-bottom:1px solid var(--lijn)}
+nav button{flex:1;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--dim);margin-bottom:-1px}
+nav button[aria-current="page"]{color:var(--tekst);border-bottom-color:var(--accent);font-weight:600}
 
-.poster{flex:none;width:44px;aspect-ratio:2/3;background:var(--vlak);border:1px solid var(--lijn);border-radius:2px;object-fit:cover;display:block}
+/* Startscherm */
+.vast{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px}
+.vast small{display:block;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+
+/* Overzicht */
+.strook{display:flex;align-items:stretch;gap:0;padding:0;text-align:left;width:100%}
+.strook .cel{flex:1;padding:10px 14px;border-right:1px solid var(--lijn)}
+.strook .lab{display:block;font-size:13px;color:var(--dim)}
+.strook .getal{font-size:22px;font-weight:700}
+.strook .won .getal{color:var(--accent)}
+.strook .pijl{align-self:center;padding:0 14px;color:var(--dim)}
+.poster{flex:none;width:48px;aspect-ratio:2/3;background:var(--vlak);border:1px solid var(--lijn);border-radius:2px;object-fit:cover;display:block}
 .poster.groot{width:112px}
 .lijst{display:flex;flex-direction:column;border-top:1px solid var(--lijn)}
-.film{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:10px 4px;
+.film{display:flex;align-items:center;gap:12px;width:100%;min-height:88px;padding:8px 4px;
   text-align:left;background:none;border:0;border-bottom:1px solid var(--lijn);border-radius:0}
 .film:hover:not(:disabled){background:var(--vlak)}
 .film .midden{flex:1;min-width:0}
 .film .titel{font-weight:600}
 .film .sub{color:var(--dim);font-size:14px}
 .film .sub.beurt{color:var(--accent)}
-.film .uitslag{font-size:14px;text-align:right;white-space:nowrap}
+.film .uitslag{font-size:14px;text-align:right;white-space:nowrap;color:var(--dim)}
 .film .pijl{color:var(--dim)}
 
+/* Filmdetail */
 .filmkop{display:flex;gap:16px;align-items:flex-start}
 .filmkop .kolom{gap:6px;min-width:0}
-
 .stappen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
 .stappen span{padding-top:8px;border-top:2px solid var(--lijn);color:var(--dim)}
 .stappen .klaar{border-color:var(--tekst);color:var(--tekst)}
 .stappen .nu{border-color:var(--accent);color:var(--accent)}
+.blok{display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px}
+.blokkop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.blokkop .staat{font-family:var(--mono);font-size:13px;color:var(--dim)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:13px;padding:3px 8px;border:1px solid var(--lijn);border-radius:2px;color:var(--dim)}
+.chip.klaar{border-color:var(--tekst);color:var(--tekst)}
 
 /* Ratingkiezer: tien balken van 0,5 tot 5, tik of veeg. */
 .kiezer{display:flex;flex-direction:column;gap:8px}
@@ -77,7 +98,7 @@ nav button[aria-current="page"]{border-color:var(--accent);color:var(--accent)}
 .uitlees.voorlopig .waarde{color:var(--dim)}
 .balken{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;height:84px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .balken button{height:100%;min-height:0;padding:0;border:0;border-radius:0;background:none;display:flex;align-items:flex-end}
-.balken button span{display:block;width:100%;height:var(--h);background:#26272a;border-radius:2px 2px 0 0;transition:background-color .08s}
+.balken button span{display:block;width:100%;height:var(--h);background:var(--spoor);border-radius:2px 2px 0 0;transition:background-color .08s}
 .balken button.aan span{background:#55585e}
 .balken button.kies span{background:var(--accent)}
 .balken button:hover:not(:disabled),.balken button:active:not(:disabled){background:none}
@@ -92,9 +113,17 @@ nav button[aria-current="page"]{border-color:var(--accent);color:var(--accent)}
 .schaal .ster{width:12px;height:12px}.schaal .ster svg{width:12px;height:12px}
 .schaal .ster .vol{fill:var(--dim)}
 
-.blok{display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px}
-.blokkop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.blokkop .staat{font-family:var(--mono);font-size:13px;color:var(--dim)}
+/* Uitslag: spoor met voorspellingen (V, A) en echte rating */
+.spoor{display:flex;flex-direction:column;gap:6px}
+.spoorkop{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.cellen{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.cellen span{display:flex;flex-direction:column;gap:3px}
+.cellen i{height:16px;font:700 12px/16px var(--mono);text-align:center}
+.cellen b{height:12px;background:var(--spoor);border-radius:1px}
+.cellen .echt b{background:var(--accent)}
+.spoorschaal{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--dim)}
+
+/* Tabellen */
 .tabelkader{overflow-x:auto}
 .tabel{width:100%;border-collapse:collapse}
 .tabel th,.tabel td{padding:10px 8px;border-bottom:1px solid var(--lijn);text-align:right;font-weight:400}
@@ -105,9 +134,16 @@ nav button[aria-current="page"]{border-color:var(--accent);color:var(--accent)}
 .onthul tbody tr{animation:in .4s ease both;animation-delay:calc(var(--i) * .25s)}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
+/* Leaderboard */
+.lrij{display:grid;grid-template-columns:84px 1fr 56px;align-items:center;gap:12px;min-height:40px}
+.lbaan{height:16px;background:var(--spoor);border-radius:1px}
+.lvul{display:block;height:100%;background:#55585e;border-radius:1px}
+.lrij.won .lvul{background:var(--accent)}
+.lrij .getal{text-align:right;font-weight:700}
+.lrij.won .getal{color:var(--accent)}
 details{border-bottom:1px solid var(--lijn)}
 details:first-child{border-top:1px solid var(--lijn)}
-summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 4px;cursor:pointer;list-style:none}
+summary{display:flex;align-items:center;gap:12px;min-height:88px;padding:8px 4px;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
 summary:hover{background:var(--vlak)}
 summary .midden{flex:1;min-width:0;font-weight:600}
@@ -121,30 +157,37 @@ details > .kolom{padding:4px 4px 16px}
 <div id="app"></div>
 <script>
 "use strict";
-/* ---------- Opslag (enige plek die de database kent; later te vervangen door Supabase) ---------- */
+/* ---------- Opslag (enige plek die de database kent; later te vervangen door Supabase) ----------
+   Alle data van een room staat onder rooms/<code>/. */
 const opslag = {
-  db: null,
-  async init(){
-    try{ this.db = window.claude ? await Promise.race([claude.use("db"), new Promise(r=>setTimeout(()=>r(null),10000))]) : null; }
-    catch(e){ this.db = null; }
-    return !!this.db;
+  db: null, room: null, klaar: null,
+  init(){
+    return this.klaar ||= (async()=>{
+      try{ this.db = window.claude ? await Promise.race([claude.use("db"), new Promise(r=>setTimeout(()=>r(null),10000))]) : null; }
+      catch(e){ this.db = null; }
+      return !!this.db;
+    })();
   },
-  abonneer(pad, naarState, bijFout){ return this.db.collection(pad).onSnapshot(s=>naarState(s.docs.map(d=>({id:d.id, ...d.data()}))), bijFout); },
-  async voegFilmToe(film){ return (await this.db.collection("films").add(film)).id; },
-  async bewaarPoster(filmId, data){ return this.db.collection("posters").doc(filmId).set({data}); },
-  async bewaarInvoer(filmId, speler, waarden){ return this.db.collection("invoer").doc(filmId+"_"+speler).set({film:filmId, speler, ...waarden}); }
+  col(naam){ return this.db.collection("rooms/"+this.room+"/"+naam); },
+  async roomBestaat(code){ return (await this.db.doc("rooms/"+code).get()).exists; },
+  async maakRoom(code){ return this.db.doc("rooms/"+code).set({ts:Date.now()}); },
+  abonneer(naam, naarState, bijFout){ return this.col(naam).onSnapshot(s=>naarState(s.docs.map(d=>({id:d.id, ...d.data()}))), bijFout); },
+  async voegFilmToe(film){ return (await this.col("films").add(film)).id; },
+  async bewaarPoster(filmId, data){ return this.col("posters").doc(filmId).set({data}); },
+  async bewaarInvoer(filmId, speler, waarden){ return this.col("invoer").doc(filmId+"_"+speler).set({film:filmId, speler, ...waarden}); }
 };
 
 /* ---------- Spelregels ---------- */
 const SP = ["alex","senne"], NAAM = {alex:"Alex", senne:"Senne"}, K = ["vooraf","achteraf","eigen"];
 const WAARDEN = [0.5,1,1.5,2,2.5,3,3.5,4,4.5,5];
+const CODE = /^\d{1,4}$/;
 const ander = s => s==="alex" ? "senne" : "alex";
 const punten = (voorspeld, echt) => Math.max(0, 10 - 2*Math.abs(voorspeld - echt));
 const f = (n,d=1) => n==null ? "–" : n.toFixed(d).replace(".",",");
 
-const S = { me:null, scherm:"naam", filmId:null, films:{}, invoer:{}, posters:{}, klaar:{films:false,invoer:false},
+const S = { room:null, me:null, scherm:"start", filmId:null, films:{}, invoer:{}, posters:{}, klaar:{films:false,invoer:false},
   traag:false, fout:"", melding:"", draft:{}, rij:Promise.resolve(), toevoegen:false, nieuw:{titel:"",jaar:"",poster:null},
-  gezien:new Set(), animFilm:null, wachtOpFocus:false };
+  gezien:new Set(), animFilm:null, wachtOpFocus:false, afmelden:[], timer:0 };
 
 const bewaard = (fid,s,k) => { const d = S.invoer[fid+"_"+s]; return d && typeof d[k]==="number" ? d[k] : null; };
 const actueel = (fid,k) => { const dr = S.draft[fid]; return dr && k in dr ? dr[k] : bewaard(fid,S.me,k); };
@@ -155,9 +198,30 @@ const stap = fid => alles(fid) ? "onthuld" : voorKlaar(fid) ? "achteraf" : "voor
 const filmsLijst = () => Object.values(S.films).sort((a,b)=>(b.ts||0)-(a.ts||0));
 const filmNaam = fl => fl.titel + (fl.jaar ? " ("+fl.jaar+")" : "");
 
-/* Bekeken uitslagen per speler, alleen op dit apparaat. */
-function laadGezien(){ try{ S.gezien = new Set(JSON.parse(localStorage.getItem("reetins-gezien-"+S.me)||"[]")); }catch(e){ S.gezien = new Set(); } }
-function markeerGezien(fid){ S.gezien.add(fid); try{ localStorage.setItem("reetins-gezien-"+S.me, JSON.stringify([...S.gezien])); }catch(e){} }
+/* Op dit apparaat onthouden: de room, en per speler welke uitslagen bekeken zijn. */
+const lees = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const schrijf = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
+const gezienSleutel = () => "reetins-gezien-"+S.room+"-"+S.me;
+function laadGezien(){ try{ S.gezien = new Set(JSON.parse(lees(gezienSleutel())||"[]")); }catch(e){ S.gezien = new Set(); } }
+function markeerGezien(fid){ S.gezien.add(fid); schrijf(gezienSleutel(), JSON.stringify([...S.gezien])); }
+
+/* Room koppelen en ontkoppelen */
+function verbreek(){
+  S.afmelden.forEach(u=>u()); clearTimeout(S.timer);
+  Object.assign(S,{afmelden:[], films:{}, invoer:{}, posters:{}, klaar:{films:false,invoer:false}, traag:false, draft:{}, fout:""});
+  opslag.room = null;
+}
+function verbind(code){
+  if(opslag.room===code && S.afmelden.length) return;
+  verbreek(); opslag.room = code;
+  S.timer = setTimeout(()=>{ if(!(S.klaar.films&&S.klaar.invoer)){ S.traag = true; render(); } },10000);
+  const fout = e=>{ S.fout = "Verbinding verloren ("+(e&&e.code||"fout")+"). Herlaad de pagina."; render(); };
+  S.afmelden = [
+    opslag.abonneer("films", rijen=>{ S.films = {}; rijen.forEach(r=>S.films[r.id]=r); S.klaar.films = true; bijWijziging(); }, fout),
+    opslag.abonneer("invoer", rijen=>{ S.invoer = {}; rijen.forEach(r=>S.invoer[r.id]=r); S.klaar.invoer = true; bijWijziging(); }, fout),
+    opslag.abonneer("posters", rijen=>{ S.posters = {}; rijen.forEach(r=>S.posters[r.id]=r.data); bijWijziging(); }, fout)
+  ];
+}
 
 function scores(fid){ // alleen aanroepen bij stap "onthuld"
   const r = {};
@@ -223,36 +287,63 @@ function h(tag, attrs, ...kids){
   return e;
 }
 const app = document.getElementById("app");
+const pijl = () => h("span",{class:"pijl","aria-hidden":"true"},"›");
 
-/* ---------- Schermen ---------- */
-function naamScherm(){
+/* ---------- Scherm 1: room en naam ---------- */
+function startScherm(){
+  const vast = S.room;
   const fout = h("p",{class:"melding",role:"alert",hidden:true});
-  const inp = h("input",{id:"naam",type:"text",autocomplete:"off",autocapitalize:"words",spellcheck:"false",required:true});
-  const form = h("form",{class:"kolom",onsubmit:e=>{
-    e.preventDefault();
-    const n = inp.value.trim().toLowerCase();
-    if(!SP.includes(n)){ fout.textContent = "Onbekende naam. Kies Alex of Senne."; fout.hidden = false; return; }
-    S.me = n; S.scherm = "overzicht"; laadGezien(); render();
-  }},
-    h("div",{}, h("label",{for:"naam"},"Wie ben je?"), inp),
-    fout,
-    h("button",{class:"hoofd",type:"submit"},"Verder"));
-  return [h("h1",{},"Reetins"), h("p",{class:"dim"},"Alex of Senne."), form];
+  const zeg = t=>{ fout.textContent = t; fout.hidden = false; };
+  const code = h("input",{id:"code",class:"code",type:"text",inputmode:"numeric",autocomplete:"off",maxlength:"4",placeholder:"0000",
+    oninput:e=>{ e.target.value = e.target.value.replace(/\D/g,""); }});
+  const naam = h("input",{id:"naam",type:"text",autocomplete:"off",autocapitalize:"words",spellcheck:"false"});
+  const open = h("button",{class:"hoofd",type:"submit"}, vast ? "Verder" : "Open room");
+  const maak = vast ? null : h("button",{type:"button",onclick:()=>ga(true)},"Nieuwe room maken");
+  const knoppen = uit => { open.disabled = uit; if(maak) maak.disabled = uit; };
+
+  async function ga(nieuw){
+    fout.hidden = true;
+    const c = vast || code.value.trim(), n = naam.value.trim().toLowerCase();
+    if(!CODE.test(c)) return zeg("Code: 1 tot 4 cijfers.");
+    if(!SP.includes(n)) return zeg("Onbekende naam. Kies Alex of Senne.");
+    knoppen(true);
+    try{
+      if(!(await opslag.init())) throw {tekst:"Opslag niet beschikbaar. Open Reetins via claude.ai en log in."};
+      const bestaat = await opslag.roomBestaat(c);
+      if(nieuw && bestaat) throw {tekst:"Room "+c+" bestaat. Open hem of kies een andere code."};
+      if(!nieuw && !bestaat) throw {tekst:"Room "+c+" bestaat niet. Controleer de code of maak hem aan."};
+      if(nieuw) await opslag.maakRoom(c);
+    }catch(e){ knoppen(false); return zeg(e.tekst || "Geen verbinding ("+(e&&e.code||"fout")+"). Probeer opnieuw."); }
+    S.room = c; schrijf("reetins-room", c); S.me = n; S.scherm = "overzicht"; S.melding = "";
+    laadGezien(); verbind(c); render();
+  }
+
+  const roomDeel = vast
+    ? h("div",{class:"vast"}, h("div",{}, h("small",{},"Room"), h("span",{class:"codevast"},vast)),
+        h("button",{type:"button",onclick:()=>{ verbreek(); S.room = null; schrijf("reetins-room", null); render(); }},"Andere room"))
+    : h("div",{}, h("label",{for:"code"},"Roomcode, 1 tot 4 cijfers"), code);
+  return [h("h1",{},"Reetins"),
+    h("form",{class:"kolom",onsubmit:e=>{ e.preventDefault(); ga(false); }},
+      roomDeel,
+      h("div",{}, h("label",{for:"naam"},"Naam: Alex of Senne"), naam),
+      fout, open, maak),
+    vast ? null : h("p",{class:"dim"},"Kies samen een code. Dit apparaat onthoudt de room.")];
 }
 
 function kop(){
-  const nav = (id,tekst)=>h("button",{type:"button","aria-current":S.scherm===id||(id==="overzicht"&&S.scherm==="film")?"page":null,onclick:()=>{S.scherm=id;S.melding="";render();scrollTo(0,0)}},tekst);
+  const tab = (id,tekst)=>h("button",{type:"button","aria-current":S.scherm===id||(id==="overzicht"&&S.scherm==="film")?"page":null,onclick:()=>{S.scherm=id;S.melding="";render();scrollTo(0,0)}},tekst);
   return h("header",{class:"kolom"},
-    h("div",{class:"balk"}, h("h1",{},"Reetins"), h("span",{class:"wie dim"},NAAM[S.me]),
-      h("button",{class:"tekst",type:"button",onclick:()=>{S.me=null;S.scherm="naam";S.draft={};S.toevoegen=false;S.melding="";render()}},"Wissel speler")),
-    h("nav",{}, nav("overzicht","Films"), nav("stand","Leaderboard")));
+    h("div",{class:"balk"}, h("h1",{},"Reetins"), h("span",{class:"roomtag"},"Room "+S.room), h("span",{class:"wie"},NAAM[S.me]),
+      h("button",{class:"tekst",type:"button",onclick:()=>{S.me=null;S.scherm="start";S.draft={};S.toevoegen=false;S.melding="";render()}},"Wissel speler")),
+    h("nav",{}, tab("overzicht","Films"), tab("stand","Leaderboard")));
 }
 
+/* ---------- Scherm 2: overzicht ---------- */
 function filmRij(fl, sub, beurt, rechts){
   return h("button",{class:"film",type:"button",onclick:()=>openFilm(fl.id)},
     posterEl(S.posters[fl.id]),
     h("span",{class:"midden"}, h("span",{class:"titel"}, filmNaam(fl)), h("br"), h("span",{class:"sub"+(beurt?" beurt":"")}, sub)),
-    rechts, h("span",{class:"pijl","aria-hidden":"true"},"›"));
+    h("span",{class:"uitslag"}, rechts), pijl());
 }
 
 function toevoegForm(){
@@ -288,23 +379,30 @@ function overzicht(){
   }
   const sectie = (titel, rijen) => rijen.length ? h("section",{class:"kolom"}, h("h3",{},titel+" · "+rijen.length), h("div",{class:"lijst"},rijen)) : null;
   const geladen = S.klaar.films && S.klaar.invoer;
-  return [kop(), meldingEl(),
-    S.toevoegen ? toevoegForm() : h("button",{class:"hoofd",type:"button",onclick:()=>{S.toevoegen=true;render();document.getElementById("titel").focus()}},"Film toevoegen"),
+  const nr = fl => stap(fl.id)==="vooraf" ? "1/3" : "2/3";
+  // Stand bovenaan, alleen als jij elke uitslag hebt bekeken.
+  const r = stand(), strook = klaar.length && klaar.every(fl=>S.gezien.has(fl.id))
+    ? h("button",{class:"strook",type:"button","aria-label":"Open leaderboard",onclick:()=>{S.scherm="stand";render();scrollTo(0,0)}},
+        r.map(x=>h("span",{class:"cel"+(x.rang===1?" won":"")}, h("span",{class:"lab"},NAAM[x.s]), h("span",{class:"getal"},f(x.g,2)))), pijl())
+    : null;
+  return [kop(), meldingEl(), strook,
     !geladen ? h("p",{class:"dim"}, S.traag ? "Geen verbinding met de opslag. Controleer je netwerk." : "Laden…") : null,
-    geladen && !filmsLijst().length ? h("p",{class:"dim"},"Geen films.") : null,
-    sectie("Jouw beurt", beurt.map(fl=>filmRij(fl, stap(fl.id)==="vooraf"?"Vooraf invullen":"Achteraf invullen", true))),
-    sectie("Wacht op "+NAAM[o], wacht.map(fl=>filmRij(fl, NAAM[o]+" vult "+(stap(fl.id)==="vooraf"?"vooraf":"achteraf")+" in", false))),
+    sectie("Jouw beurt", beurt.map(fl=>filmRij(fl, stap(fl.id)==="vooraf"?"Vooraf invullen":"Achteraf invullen", true, nr(fl)))),
+    sectie("Wacht op "+NAAM[o], wacht.map(fl=>filmRij(fl, NAAM[o]+" vult "+(stap(fl.id)==="vooraf"?"vooraf":"achteraf")+" in", false, nr(fl)))),
     sectie("Afgerond", klaar.map(fl=>{
-      if(!S.gezien.has(fl.id)) return filmRij(fl, "Uitslag klaar", true);
+      if(!S.gezien.has(fl.id)) return filmRij(fl, "Uitslag klaar", true, "3/3");
       const sc = scores(fl.id);
-      return filmRij(fl, sc.winnaar ? NAAM[sc.winnaar]+" wint" : "Gelijkspel", false, h("span",{class:"uitslag"}, f(sc.alex.g)+" – "+f(sc.senne.g)));
-    }))
+      return filmRij(fl, sc.winnaar ? NAAM[sc.winnaar]+" wint" : "Gelijkspel", false, f(sc.alex.g)+" – "+f(sc.senne.g));
+    })),
+    geladen && !filmsLijst().length ? h("p",{class:"dim"},"Geen films in room "+S.room+".") : null,
+    S.toevoegen ? toevoegForm() : h("button",{type:"button",onclick:()=>{S.toevoegen=true;render();document.getElementById("titel").focus()}},"Film toevoegen")
   ];
 }
 
 function meldingEl(){ return S.fout ? h("p",{class:"melding",role:"alert"},S.fout) : S.melding ? h("p",{class:"melding",role:"alert"},S.melding) : null; }
 
-/* Tikken op een waarde slaat die direct op. Schrijfacties lopen achter elkaar. */
+/* ---------- Scherm 3: filmdetail ---------- */
+/* Een keuze wordt direct opgeslagen. Schrijfacties lopen achter elkaar. */
 function kies(fid, k, w){
   if(actueel(fid,k)===w) return;
   (S.draft[fid] ||= {})[k] = w; S.melding = ""; render();
@@ -365,10 +463,15 @@ function keuze(fid, k, label){
     h("div",{class:"schaal","aria-hidden":"true"}, sterren(1,1), sterren(5)));
 }
 
+/* Kop van een stap: titel, opslagstatus en per speler ingevuld of open. */
 function blokKop(titel, fid, sleutels){
   const bezig = sleutels.some(k=>S.draft[fid] && k in S.draft[fid]);
   const klaar = sleutels.every(k=>bewaard(fid,S.me,k)!=null);
-  return h("div",{class:"blokkop"}, h("h3",{},titel), h("span",{class:"staat",role:"status"}, bezig ? "Opslaan…" : klaar ? "Opgeslagen" : ""));
+  return [h("div",{class:"blokkop"}, h("h3",{},titel), h("span",{class:"staat",role:"status"}, bezig ? "Opslaan…" : klaar ? "Opgeslagen" : "")),
+    h("div",{class:"chips"}, SP.map(s=>{
+      const af = sleutels.every(k=>bewaard(fid,s,k)!=null);
+      return h("span",{class:"chip"+(af?" klaar":"")}, (s===S.me?"Jij":NAAM[s])+" · "+(af?"ingevuld":"open"));
+    }))];
 }
 
 function openFilm(id){ S.filmId = id; S.scherm = "film"; S.melding = ""; render(); scrollTo(0,0); }
@@ -400,31 +503,33 @@ function filmScherm(){
           markeerGezien(fid); S.animFilm = fid; render(); setTimeout(()=>{ S.animFilm = null; }, 2500);
         }},"Toon uitslag"))];
     return [kop(), ...kopje, meldingEl(),
-      h("section",{class:"kolom"}, h("h3",{},"Uitslag"), waardeTabel(fid, S.animFilm===fid)),
+      h("section",{class:"kolom"}, h("h3",{},"Uitslag"), uitslag(fid, S.animFilm===fid)),
       h("section",{class:"kolom"}, h("h3",{},"Leaderboard"), standTabel())];
   }
 
-  const staat = (s,k) => (k==="vooraf" ? bewaard(fid,s,"vooraf")!=null : achterKlaar(fid,s)) ? "ingevuld" : "open";
-  const status = h("div",{class:"tabelkader"}, h("table",{class:"tabel"},
-    h("thead",{}, h("tr",{}, h("th",{},""), SP.map(s=>h("th",{}, NAAM[s]+(s===S.me?" (jij)":""))))),
-    h("tbody",{}, ["vooraf","achteraf"].map(k=>h("tr",{}, h("td",{},k==="vooraf"?"Vooraf":"Achteraf"), SP.map(s=>h("td",{},staat(s,k))))))));
-
   const vooraf = h("section",{class:"blok"}, blokKop("Vooraf", fid, ["vooraf"]),
-    keuze(fid,"vooraf","Welke rating geeft "+NAAM[o]+"?"),
-    bewaard(fid,S.me,"vooraf")!=null && bewaard(fid,o,"vooraf")==null ? h("p",{class:"dim"},"Wacht op "+NAAM[o]+".") : null);
-
+    keuze(fid,"vooraf","Welke rating geeft "+NAAM[o]+"?"));
   const achteraf = st==="vooraf"
     ? h("section",{class:"blok"}, h("h3",{},"Achteraf"), h("p",{class:"dim"},"Opent als beide voorspellingen vooraf binnen zijn."))
     : h("section",{class:"blok"}, blokKop("Achteraf", fid, ["achteraf","eigen"]),
         keuze(fid,"achteraf","Welke rating geeft "+NAAM[o]+"?"),
-        keuze(fid,"eigen","Jouw rating"),
-        achterKlaar(fid,S.me) && !achterKlaar(fid,o) ? h("p",{class:"dim"},"Wacht op "+NAAM[o]+".") : null);
+        keuze(fid,"eigen","Jouw rating"));
 
-  return [kop(), ...kopje, meldingEl(), status, vooraf, achteraf,
-    h("p",{class:"dim"},"Tik of veeg over de balken om te kiezen. Elke keuze wordt opgeslagen en is aanpasbaar tot de uitslag.")];
+  // De stap die aan de beurt is staat bovenaan.
+  return [kop(), ...kopje, meldingEl(), ...(st==="vooraf" ? [vooraf, achteraf] : [achteraf, vooraf]),
+    h("p",{class:"dim"},"Tik of veeg over de balken. Elke keuze wordt opgeslagen en is aanpasbaar tot de uitslag.")];
 }
 
-function waardeTabel(fid, animeer){
+/* Spoor: waar de voorspellingen van speler s lagen ten opzichte van de echte rating van de ander. */
+function spoor(fid, s){
+  const o = ander(s), echt = bewaard(fid,o,"eigen"), v = bewaard(fid,s,"vooraf"), a = bewaard(fid,s,"achteraf");
+  return h("div",{class:"spoor","aria-hidden":"true"},
+    h("div",{class:"spoorkop"}, h("span",{}, NAAM[s]+" voorspelt "+NAAM[o]), h("span",{class:"mono dim"},"echt "+f(echt))),
+    h("div",{class:"cellen"}, WAARDEN.map(w=>h("span",{class:w===echt?"echt":null}, h("i",{}, (w===v?"V":"")+(w===a?"A":"")), h("b")))),
+    h("div",{class:"spoorschaal"}, h("span",{},"0,5"), h("span",{},"5,0")));
+}
+
+function uitslag(fid, animeer){
   const sc = scores(fid);
   const waarde = (s,k)=>f(bewaard(fid,s,k));
   const tel = (v,i)=>h("span",{class:animeer?"tel":null,"data-naar":v,"data-vertraging":i*250+200}, f(v));
@@ -441,10 +546,11 @@ function waardeTabel(fid, animeer){
     h("tbody",{}, rijen.map(([lab,fn],i)=>
       h("tr",{class:i===5?"sterk":null,style:"--i:"+i}, h("td",{},lab), SP.map(s=>h("td",{class:i===5&&sc.winnaar===s?"won":null}, fn(s,i)))))));
   if(animeer) requestAnimationFrame(tellen);
-  return h("div",{class:"kolom"},
+  return h("div",{class:"kolom",style:"gap:16px"},
+    h("p",{style:"font-weight:600"},sc.winnaar ? NAAM[sc.winnaar]+" wint." : "Gelijkspel."),
     h("div",{class:"tabelkader"},tabel),
-    h("p",{},sc.winnaar ? NAAM[sc.winnaar]+" wint." : "Gelijkspel."),
-    h("p",{class:"dim"},"Voorspelling: wat een speler denkt dat de ander geeft. Score: 10 − 2 × afwijking, minimaal 0."));
+    SP.map(s=>spoor(fid,s)),
+    h("p",{class:"dim",style:"font-size:14px"},"V = vooraf, A = achteraf, oranje = echte rating. Score: 10 − 2 × afwijking, minimaal 0."));
 }
 
 function tellen(){ // enige animatie: scores tellen op tijdens de onthulling
@@ -462,32 +568,35 @@ function tellen(){ // enige animatie: scores tellen op tijdens de onthulling
   })(t0);
 }
 
+/* ---------- Scherm 4: leaderboard ---------- */
 function standTabel(){
   const r = stand(), aantal = r.reduce((a,x)=>a+x.n,0);
-  const rij = (lab,fn,sterk)=>h("tr",{class:sterk?"sterk":null}, h("td",{},lab), r.map(x=>h("td",{}, fn(x))));
+  if(!aantal) return h("p",{class:"dim"},"Geen afgeronde films.");
+  const rij = (lab,fn)=>h("tr",{}, h("td",{},lab), r.map(x=>h("td",{}, fn(x))));
   return h("div",{class:"kolom"},
+    h("div",{}, r.map(x=>h("div",{class:"lrij"+(x.rang===1?" won":"")},
+      h("span",{}, x.rang+". "+NAAM[x.s]), h("span",{class:"lbaan"}, h("span",{class:"lvul",style:"width:"+(x.g*10)+"%"})), h("span",{class:"getal"}, f(x.g,2))))),
     h("div",{class:"tabelkader"}, h("table",{class:"tabel"},
-      h("thead",{}, h("tr",{}, h("th",{},""), r.map(x=>h("th",{class:x.rang===1?"won":null}, (x.rang?x.rang+". ":"")+NAAM[x.s])))),
+      h("thead",{}, h("tr",{}, h("th",{},""), r.map(x=>h("th",{class:x.rang===1?"won":null}, NAAM[x.s])))),
       h("tbody",{},
-        rij("Totaalgemiddelde", x=>f(x.g,2), true),
+        h("tr",{class:"sterk"}, h("td",{},"Totaalgemiddelde"), r.map(x=>h("td",{}, f(x.g,2)))),
         rij("Gem. vooraf", x=>f(x.v,2)),
         rij("Gem. achteraf", x=>f(x.a,2)),
         rij("Gewonnen", x=>String(x.w)),
-        rij("Gespeeld", x=>String(x.n))))),
-    !aantal ? h("p",{class:"dim"},"Geen afgeronde films.") : null);
+        rij("Gespeeld", x=>String(x.n))))));
 }
 
 function standScherm(){
   const klaar = filmsLijst().filter(fl=>stap(fl.id)==="onthuld");
   return [kop(), meldingEl(),
     h("section",{class:"kolom"}, h("h3",{},"Stand"), standTabel()),
-    h("section",{class:"kolom"}, h("h3",{},"Filmgeschiedenis"),
+    h("section",{class:"kolom"}, h("h3",{},"Filmgeschiedenis"+(klaar.length?" · "+klaar.length:"")),
       klaar.length ? h("div",{}, klaar.map(fl=>{
         const sc = scores(fl.id);
         return h("details",{},
           h("summary",{}, posterEl(S.posters[fl.id]), h("span",{class:"midden"}, filmNaam(fl)),
-            h("span",{class:"uitslag mono"}, f(sc.alex.g)+" – "+f(sc.senne.g)), h("span",{class:"pijl","aria-hidden":"true"},"›")),
-          waardeTabel(fl.id,false));
+            h("span",{class:"uitslag mono dim"}, f(sc.alex.g)+" – "+f(sc.senne.g)), pijl()),
+          uitslag(fl.id,false));
       })) : h("p",{class:"dim"},"Geen afgeronde films."))];
 }
 
@@ -495,7 +604,7 @@ function standScherm(){
 function render(){
   const y = scrollY;
   const open = [...document.querySelectorAll("details[open] summary .midden")].map(e=>e.textContent);
-  const inhoud = S.scherm==="naam" || !S.me ? naamScherm()
+  const inhoud = S.scherm==="start" || !S.me ? startScherm()
     : S.scherm==="film" ? filmScherm()
     : S.scherm==="stand" ? standScherm() : overzicht();
   const focus = S.focusNa || (document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.focus : null); S.focusNa = null;
@@ -504,9 +613,10 @@ function render(){
   document.querySelectorAll("details").forEach(d=>{ if(open.includes(d.querySelector(".midden").textContent)) d.open = true; });
   scrollTo(0,y);
 }
-function bijWijziging(){ // niet opnieuw tekenen terwijl iemand typt
+function bijWijziging(){ // niet opnieuw tekenen op het startscherm of terwijl iemand typt
+  if(S.scherm==="start" || !S.me) return;
   const a = document.activeElement;
-  if(a && a.tagName==="INPUT" && a.type==="text" && S.scherm!=="naam"){ S.wachtOpFocus = true; return; }
+  if(a && a.tagName==="INPUT" && a.type==="text"){ S.wachtOpFocus = true; return; }
   render();
 }
 document.addEventListener("focusout",()=>{
@@ -515,15 +625,10 @@ document.addEventListener("focusout",()=>{
 });
 
 /* ---------- Start ---------- */
-(async function(){
-  render();
-  if(!(await opslag.init())){ S.fout = "Opslag niet beschikbaar. Open Reetins via claude.ai en log in."; render(); return; }
-  setTimeout(()=>{ if(!(S.klaar.films&&S.klaar.invoer)){ S.traag = true; render(); } },10000);
-  const fout = e=>{ S.fout = "Verbinding verloren ("+(e&&e.code||"fout")+"). Herlaad de pagina."; render(); };
-  opslag.abonneer("films", rijen=>{ S.films = {}; rijen.forEach(r=>S.films[r.id]=r); S.klaar.films = true; bijWijziging(); }, fout);
-  opslag.abonneer("invoer", rijen=>{ S.invoer = {}; rijen.forEach(r=>S.invoer[r.id]=r); S.klaar.invoer = true; bijWijziging(); }, fout);
-  opslag.abonneer("posters", rijen=>{ S.posters = {}; rijen.forEach(r=>S.posters[r.id]=r.data); bijWijziging(); }, fout);
-})();
+const onthouden = lees("reetins-room");
+if(onthouden && CODE.test(onthouden)) S.room = onthouden;
+render();
+opslag.init();
 </script>
 </body>
 </html>
