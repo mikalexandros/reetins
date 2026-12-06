@@ -21,7 +21,7 @@ h1{font-size:20px;letter-spacing:.02em}
 h2{font-size:22px;line-height:1.2;text-wrap:balance}
 h3{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
 .dim{color:var(--dim)}
-.mono,.tabel td,.keuze button,.tel,.uitslag,.stappen{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mono,.tabel td,.tel,.uitslag,.stappen{font-family:var(--mono);font-variant-numeric:tabular-nums}
 button,input{font:inherit;color:inherit}
 button{min-height:48px;padding:0 16px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px;cursor:pointer;
   transition:background-color .1s,border-color .1s}
@@ -68,9 +68,29 @@ nav button[aria-current="page"]{border-color:var(--accent);color:var(--accent)}
 .stappen .klaar{border-color:var(--tekst);color:var(--tekst)}
 .stappen .nu{border-color:var(--accent);color:var(--accent)}
 
-.keuze{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.keuze button{min-height:52px;padding:0}
-.keuze button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#141414;font-weight:700}
+/* Ratingkiezer: tien balken van 0,5 tot 5, tik of veeg. */
+.kiezer{display:flex;flex-direction:column;gap:8px}
+.kiezer .kop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.kiezer label{margin:0}
+.uitlees{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.uitlees .waarde{font-family:var(--mono);font-size:22px;font-weight:700;min-width:3ch;text-align:right}
+.uitlees.voorlopig .waarde{color:var(--dim)}
+.balken{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;height:84px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.balken button{height:100%;min-height:0;padding:0;border:0;border-radius:0;background:none;display:flex;align-items:flex-end}
+.balken button span{display:block;width:100%;height:var(--h);background:#26272a;border-radius:2px 2px 0 0;transition:background-color .08s}
+.balken button.aan span{background:#55585e}
+.balken button.kies span{background:var(--accent)}
+.balken button:hover:not(:disabled),.balken button:active:not(:disabled){background:none}
+.balken button:focus-visible{outline-offset:-2px}
+.schaal{display:flex;justify-content:space-between;color:var(--dim)}
+.sterren{display:inline-flex;gap:2px}
+.ster{position:relative;width:16px;height:16px;flex:none}
+.ster svg{position:absolute;inset:0;width:16px;height:16px}
+.ster .leeg{fill:#2f3034}
+.ster .volkader{position:absolute;inset:0;overflow:hidden;width:var(--w)}
+.ster .vol{fill:var(--accent)}
+.schaal .ster{width:12px;height:12px}.schaal .ster svg{width:12px;height:12px}
+.schaal .ster .vol{fill:var(--dim)}
 
 .blok{display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px}
 .blokkop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -296,11 +316,53 @@ function kies(fid, k, w){
   });
 }
 
+/* Sterren als SVG (geen emoji). w = 0..5 in halve stappen; null = leeg. */
+const STERPAD = "M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z";
+function svgSter(cls){
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns,"svg"), p = document.createElementNS(ns,"path");
+  svg.setAttribute("viewBox","0 0 24 24"); svg.setAttribute("aria-hidden","true"); p.setAttribute("d",STERPAD); p.setAttribute("class",cls);
+  svg.append(p); return svg;
+}
+function sterren(w, aantal=5){
+  return h("span",{class:"sterren","aria-hidden":"true"}, Array.from({length:aantal},(_,i)=>{
+    const vul = w==null ? 0 : Math.max(0, Math.min(1, w-i));
+    return h("span",{class:"ster"}, svgSter("leeg"), h("span",{class:"volkader",style:"--w:"+(vul*100)+"%"}, svgSter("vol")));
+  }));
+}
+const sterTekst = w => f(w)+(w===1?" ster":" sterren");
+
 function keuze(fid, k, label){
-  const huidig = actueel(fid, k), id = "k-"+k;
-  return h("div",{}, h("label",{id},label),
-    h("div",{class:"keuze",role:"group","aria-labelledby":id},
-      WAARDEN.map(w=>h("button",{type:"button","aria-pressed":huidig===w?"true":"false",onclick:()=>kies(fid,k,w)}, f(w)))));
+  const huidig = actueel(fid, k), id = "k-"+k, iHuidig = WAARDEN.indexOf(huidig);
+  const uitlees = h("div",{class:"uitlees","aria-hidden":"true"});
+  const knoppen = WAARDEN.map((w,i)=>h("button",{type:"button",role:"radio","aria-checked":i===iHuidig?"true":"false",
+    "aria-label":sterTekst(w),"data-focus":id+"-"+i,tabindex:(i===iHuidig||(iHuidig<0&&i===0))?"0":"-1",style:"--h:"+(14+i*86/9)+"%",
+    onclick:()=>kies(fid,k,w)}, h("span")));
+  function toon(i, voorlopig){
+    knoppen.forEach((b,j)=>{ b.classList.toggle("aan", i>=0 && j<i); b.classList.toggle("kies", j===i); });
+    uitlees.className = "uitlees"+(voorlopig?" voorlopig":"");
+    uitlees.replaceChildren(sterren(i<0?null:WAARDEN[i]), h("span",{class:"waarde"}, i<0?"–":f(WAARDEN[i])));
+  }
+  toon(iHuidig, false);
+
+  const balken = h("div",{class:"balken",role:"radiogroup","aria-labelledby":id}, knoppen);
+  const index = e => { const r = balken.getBoundingClientRect(); return Math.max(0, Math.min(9, Math.floor((e.clientX-r.left)/r.width*10))); };
+  let veeg = false, laatste = iHuidig;
+  balken.addEventListener("pointerdown", e=>{ if(e.button>0) return; veeg = true; laatste = index(e); toon(laatste, true); });
+  balken.addEventListener("pointermove", e=>{ if(veeg || e.pointerType==="mouse"){ laatste = index(e); toon(laatste, true); } });
+  balken.addEventListener("pointerup", ()=>{ if(veeg){ veeg = false; kies(fid,k,WAARDEN[laatste]); toon(WAARDEN.indexOf(actueel(fid,k)), false); } });
+  balken.addEventListener("pointercancel", ()=>{ veeg = false; toon(iHuidig, false); });
+  balken.addEventListener("pointerleave", e=>{ if(!veeg && e.pointerType==="mouse") toon(WAARDEN.indexOf(actueel(fid,k)), false); });
+  balken.addEventListener("keydown", e=>{
+    const stap = {ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];
+    let i = stap ? Math.max(0, Math.min(9, (iHuidig<0 ? (stap>0?-1:10) : iHuidig) + stap)) : e.key==="Home" ? 0 : e.key==="End" ? 9 : null;
+    if(i==null) return;
+    e.preventDefault(); S.focusNa = id+"-"+i; kies(fid,k,WAARDEN[i]);
+  });
+
+  return h("div",{class:"kiezer"},
+    h("div",{class:"kop"}, h("label",{id},label), uitlees),
+    balken,
+    h("div",{class:"schaal","aria-hidden":"true"}, sterren(1,1), sterren(5)));
 }
 
 function blokKop(titel, fid, sleutels){
@@ -359,7 +421,7 @@ function filmScherm(){
         achterKlaar(fid,S.me) && !achterKlaar(fid,o) ? h("p",{class:"dim"},"Wacht op "+NAAM[o]+".") : null);
 
   return [kop(), ...kopje, meldingEl(), status, vooraf, achteraf,
-    h("p",{class:"dim"},"Tik een waarde om op te slaan. Aanpasbaar tot de uitslag.")];
+    h("p",{class:"dim"},"Tik of veeg over de balken om te kiezen. Elke keuze wordt opgeslagen en is aanpasbaar tot de uitslag.")];
 }
 
 function waardeTabel(fid, animeer){
@@ -436,7 +498,9 @@ function render(){
   const inhoud = S.scherm==="naam" || !S.me ? naamScherm()
     : S.scherm==="film" ? filmScherm()
     : S.scherm==="stand" ? standScherm() : overzicht();
+  const focus = S.focusNa || (document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.focus : null); S.focusNa = null;
   app.replaceChildren(...inhoud.filter(Boolean));
+  if(focus){ const el = document.querySelector('[data-focus="'+focus+'"]'); if(el) el.focus({preventScroll:true}); }
   document.querySelectorAll("details").forEach(d=>{ if(open.includes(d.querySelector(".midden").textContent)) d.open = true; });
   scrollTo(0,y);
 }
