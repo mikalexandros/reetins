@@ -6,10 +6,9 @@ Voorspel-duel voor films tussen Alex en Senne. Eén bestand: `index.html`, gehos
   (0,5 tot 5). Per gok 10 punten, min 2 per ster ernaast. De uitslag komt pas als alle zes waarden binnen zijn.
 - **Rooms** zijn genummerd 1 tot 9. "Nieuwe room" pakt het laagste vrije nummer; zijn alle
   negen bezet, dan wordt de oudste lege room (zonder films, ouder dan een dag) hergebruikt.
-- **Links**: `?room=N` opent een room, `?room=N&film=<id>` meteen een film (gebruikt door Deel en Por).
-- **Instellingen** (tekstgrootte, letter, ruimte, thema, kleur en avatar per speler, beweging,
-  trillen, geluid, kiezer, uitslag direct of met knop) staan per apparaat in `localStorage`
-  onder `reetins-instellingen`.
+- **Links**: `?room=N` opent een room, `?room=N&film=<id>` meteen een film.
+- **Instellingen**: alleen het thema (automatisch, donker of licht), per apparaat in `localStorage`
+  onder `reetins-instellingen`. Verder staan daar de room-acties: delen, speler wisselen, andere room.
 - **Database**: Supabase-project `reetins` (regio Frankfurt). Schema en rechten staan in
   [`supabase/schema.sql`](supabase/schema.sql). De sleutel in `index.html` is de publieke
   (publishable) sleutel; wat wel en niet mag regelen de constraints en RLS in de database.
