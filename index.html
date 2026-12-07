@@ -182,13 +182,9 @@ const opslag = {
     return !!this.db;
   },
   async roomBestaat(code){ return !!ok(await this.db.from("rooms").select("code").eq("code",code).maybeSingle()); },
-  async rooms(){ return ok(await this.db.from("rooms").select("code")).map(r=>r.code); },
-  async maakRoom(code){ // false als het nummer al bestaat
-    const {error} = await this.db.from("rooms").insert({code});
-    if(error && error.code==="23505") return false;
-    if(error) throw error;
-    return true;
-  },
+  /* Laagste vrije nummer 1-9; zijn ze allemaal bezet, dan de oudste lege room (geen films, ouder dan een dag).
+     De database deelt uit, dus twee apparaten krijgen nooit hetzelfde nummer. null = niets vrij. */
+  async nieuweRoom(){ return ok(await this.db.rpc("nieuwe_room")); },
   /* Wie is wie: per room en naam het apparaat dat die naam heeft gekozen. */
   async leesClaims(code){
     const c = {alex:null, senne:null};
@@ -196,20 +192,23 @@ const opslag = {
     return c;
   },
   async claim(code, naam, apparaat){ ok(await this.db.from("claims").upsert({room:code, naam, apparaat, ts:Date.now()})); },
-  /* Volgt een tabel van de huidige room: direct alles ophalen, opnieuw zodra het live-kanaal (weer) staat,
+  /* Volgt een tabel van de huidige room: alles ophalen telkens als het live-kanaal (weer) staat,
      daarna losse wijzigingen. zet(rijen, alles) krijgt bij alles=true de volledige lijst. */
   abonneer(tabel, zet, bijFout){
-    const room = this.room, db = this.db; let weg = false, laatste = 0, keer = 0, tussendoor = null;
+    const room = this.room, db = this.db, groot = tabel==="posters";
+    let weg = false, live = false, laatste = 0, tussendoor = null, timer = 0;
     const alles = async()=>{
-      const n = ++laatste; tussendoor = [];
+      const n = ++laatste; tussendoor = []; clearTimeout(timer);
       const {data, error} = await db.from(tabel).select("*").eq("room", room);
       if(weg || n!==laatste) return;
       const extra = tussendoor; tussendoor = null;
-      if(error) return bijFout(error);
+      if(error){ timer = setTimeout(alles, 5000); return bijFout(error); } // over 5 s opnieuw proberen
       zet(data, true); if(extra.length) zet(extra, false); // wijzigingen tijdens het ophalen niet kwijtraken
     };
-    alles();
-    const kanaal = db.channel("reetins-"+tabel+"-"+room+"-"+(++kanaalNr))
+    // Kleine tabellen meteen ophalen; posters (groot) pas als het kanaal staat, of na 3 s als dat niet lukt.
+    if(groot) timer = setTimeout(()=>{ if(!live) alles(); }, 3000); else alles();
+    // wait: SUBSCRIBED pas melden als de server echt wijzigingen doorgeeft, zodat de inhaalronde niets mist.
+    const kanaal = db.channel("reetins-"+tabel+"-"+room+"-"+(++kanaalNr), {config:{postgres_changes_options:{wait:true}}})
       .on("postgres_changes", {event:"*", schema:"public", table:tabel, filter:"room=eq."+room}, async p=>{
         let r = p.new; if(!r || !Object.keys(r).length) return;
         if(tabel==="posters"){ // grote rij: los ophalen zodat de afbeelding altijd compleet is
@@ -220,10 +219,9 @@ const opslag = {
         if(tussendoor) tussendoor.push(r);
         zet([r], false);
       })
-      // Posters zijn groot: alleen opnieuw ophalen na een herverbinding, niet bij de eerste keer.
-      .subscribe(status=>{ if(status==="SUBSCRIBED" && (keer++ || tabel!=="posters")) alles(); });
-    const stop = ()=>{ weg = true; db.removeChannel(kanaal); };
-    stop.vernieuw = tabel==="posters" ? null : alles;
+      .subscribe(status=>{ live = status==="SUBSCRIBED"; if(live) alles(); });
+    const stop = ()=>{ weg = true; clearTimeout(timer); db.removeChannel(kanaal); };
+    stop.vernieuw = groot ? null : alles;
     return stop;
   },
   async voegFilmToe(film){ return ok(await this.db.from("films").insert({room:this.room, ...film}).select().single()); },
@@ -423,13 +421,11 @@ function startScherm(){
     }catch(e){ knoppen(false); return zeg(fouttekst(e)); }
     S.nieuweRoom = false; naarNaam(c);
   }
-  async function nieuw(){ // laagste vrije nummer; als iemand anders het net pakte, het volgende
+  async function nieuw(){
     S.melding = ""; fout.hidden = true; knoppen(true);
     try{
       await dbKlaar();
-      const bezet = new Set(await opslag.rooms());
-      let c = null;
-      for(let n=1; n<=9 && !c; n++) if(!bezet.has(String(n)) && await opslag.maakRoom(String(n))) c = String(n);
+      const c = await opslag.nieuweRoom();
       if(!c) throw {tekst:"Alle rooms (1 tot 9) zijn in gebruik. Vul het nummer van jullie room in."};
       S.nieuweRoom = true; naarNaam(c);
     }catch(e){ knoppen(false); zeg(fouttekst(e)); }
@@ -555,9 +551,10 @@ function kies(fid, k, w){
   (S.draft[fid] ||= {})[k] = w; S.melding = ""; render();
   S.rij = S.rij.then(async()=>{
     if(S.me!==me || S.room!==room) return; // intussen van speler of room gewisseld
-    const waarden = {}; for(const x of K) waarden[x] = actueel(fid,x);
     try{
-      S.invoer[fid+"_"+me] = await opslag.bewaarInvoer(fid, me, waarden); // direct tonen, niet wachten op live-update
+      // Alleen deze waarde opslaan; de andere twee blijven zoals ze in de database staan.
+      const rij = await opslag.bewaarInvoer(fid, me, {[k]: w});
+      S.invoer[fid+"_"+me] = rij; // direct tonen, niet wachten op live-update
       if(S.draft[fid] && S.draft[fid][k]===w) delete S.draft[fid][k];
     }catch(err){ if(S.draft[fid]) delete S.draft[fid][k]; S.melding = "Opslaan mislukt ("+(err&&err.code||"fout")+"). Probeer opnieuw."; }
     render();
