@@ -50,7 +50,7 @@ create table public.invoer (
 );
 create index invoer_room_film_idx on public.invoer(room, film);
 
--- Access: anyone with the app can read, add and update. Nobody can delete.
+-- Access: anyone with the app can read, add and update. Only films can be deleted (posters and ratings cascade).
 alter table public.rooms   enable row level security;
 alter table public.claims  enable row level security;
 alter table public.films   enable row level security;
@@ -60,6 +60,7 @@ alter table public.invoer  enable row level security;
 revoke all on public.rooms, public.claims, public.films, public.posters, public.invoer from anon, authenticated;
 grant select, insert         on public.rooms, public.films                    to anon, authenticated;
 grant select, insert, update on public.claims, public.posters, public.invoer  to anon, authenticated;
+grant delete                 on public.films                                  to anon, authenticated;
 
 create policy rooms_lezen   on public.rooms   for select to anon, authenticated using (true);
 create policy rooms_maken   on public.rooms   for insert to anon, authenticated with check (true);
@@ -68,6 +69,7 @@ create policy claims_maken  on public.claims  for insert to anon, authenticated 
 create policy claims_wijzig on public.claims  for update to anon, authenticated using (true) with check (true);
 create policy films_lezen   on public.films   for select to anon, authenticated using (true);
 create policy films_maken   on public.films   for insert to anon, authenticated with check (true);
+create policy films_wis     on public.films   for delete to anon, authenticated using (true);
 create policy posters_lezen on public.posters for select to anon, authenticated using (true);
 create policy posters_maken on public.posters for insert to anon, authenticated with check (true);
 create policy posters_wijzig on public.posters for update to anon, authenticated using (true) with check (true);

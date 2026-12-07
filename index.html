@@ -228,6 +228,7 @@ const opslag = {
   },
   async voegFilmToe(film){ return ok(await this.db.from("films").insert({room:this.room, ...film}).select().single()); },
   async bewaarPoster(film, data){ ok(await this.db.from("posters").upsert({film, room:this.room, data})); },
+  async verwijderFilm(id){ ok(await this.db.from("films").delete().eq("id",id).eq("room",this.room)); }, // posters en invoer gaan mee (cascade)
   async bewaarInvoer(film, speler, waarden){ return ok(await this.db.from("invoer").upsert({film, speler, room:this.room, ...waarden}).select().single()); }
 };
 
@@ -609,6 +610,7 @@ function keuze(fid, k, label){
   return h("div",{class:"kiezer"},
     h("div",{class:"kop"}, h("label",{id},label), uitlees),
     balken,
+    huidig!=null ? h("button",{class:"tekst",type:"button",style:"align-self:flex-start",onclick:()=>kies(fid,k,null)},"Rating wissen") : null,
     h("div",{class:"schaal","aria-hidden":"true"}, sterren(1,1), sterren(5)));
 }
 
@@ -635,6 +637,15 @@ function filmScherm(){
   const fl = S.films[S.filmId];
   if(!fl) return [kop(), h("p",{class:"dim"}, S.klaar.films ? "Film niet gevonden." : "Laden…")];
   const fid = fl.id, st = stap(fid), o = ander(S.me), poster = S.posters[fid];
+  const verwijder = async()=>{
+    if(!confirm("Film '"+filmNaam(fl)+"' verwijderen uit room "+S.room+"? Alle ratings van deze film gaan ook weg.")) return;
+    try{
+      await opslag.verwijderFilm(fid);
+      delete S.films[fid]; delete S.posters[fid]; delete S.draft[fid];
+      for(const s of SP) delete S.invoer[fid+"_"+s];
+      S.scherm="overzicht"; S.melding=""; render(); scrollTo(0,0);
+    }catch(err){ S.melding = "Verwijderen mislukt ("+(err&&err.code||"fout")+")."; render(); }
+  };
   const kopje = [
     h("button",{class:"tekst",type:"button",style:"align-self:flex-start",onclick:()=>{S.scherm="overzicht";S.melding="";render();scrollTo(0,0)}},"← Films"),
     h("div",{class:"filmkop"}, posterEl(poster, true),
@@ -653,7 +664,8 @@ function filmScherm(){
         }},"Toon uitslag"))];
     return [kop(), ...kopje, meldingEl(),
       h("section",{class:"kolom"}, h("h3",{},"Uitslag"), uitslag(fid, S.animFilm===fid)),
-      h("section",{class:"kolom"}, h("h3",{},"Leaderboard"), standTabel())];
+      h("section",{class:"kolom"}, h("h3",{},"Leaderboard"), standTabel()),
+      h("button",{class:"tekst",type:"button",style:"align-self:flex-start",onclick:verwijder},"Film verwijderen")];
   }
 
   const vooraf = h("section",{class:"blok"}, blokKop("Vooraf", fid, ["vooraf"]),
@@ -666,7 +678,8 @@ function filmScherm(){
 
   // De stap die aan de beurt is staat bovenaan.
   return [kop(), ...kopje, meldingEl(), ...(st==="vooraf" ? [vooraf, achteraf] : [achteraf, vooraf]),
-    h("p",{class:"dim"},"Tik of veeg over de balken. Elke keuze wordt opgeslagen en is aanpasbaar tot de uitslag.")];
+    h("p",{class:"dim"},"Tik of veeg over de balken. Elke keuze wordt opgeslagen en is aanpasbaar tot de uitslag."),
+    h("button",{class:"tekst",type:"button",style:"align-self:flex-start",onclick:verwijder},"Film verwijderen")];
 }
 
 /* Spoor: waar de voorspellingen van speler s lagen ten opzichte van de echte rating van de ander. */
