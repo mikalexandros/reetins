@@ -28,7 +28,7 @@ const check = (ok, msg) => { if(!ok){ fouten.push(msg); console.log("FAIL", msg)
   // Niet-bestaande room
   await A.locator(".tegel").nth(2).click({force:true});
   await A.waitForSelector("#alarm .toast");
-  check((await A.locator("#alarm .toast").innerText()).includes("#3 bestaat niet"), "toast bij onbekende room");
+  check((await A.locator("#alarm .toast").innerText()).includes("Room 3 bestaat niet"), "toast bij onbekende room");
   // Nieuwe room
   await A.getByRole("button", {name:"Nieuwe room"}).click();
   await A.waitForSelector(".naamknop");
@@ -39,18 +39,18 @@ const check = (ok, msg) => { if(!ok){ fouten.push(msg); console.log("FAIL", msg)
   await A.waitForSelector(".onder");
   await A.waitForTimeout(500);
   await shot(A, "03-overzicht-leeg");
-  check(await A.getByText("Nog leeg").count() === 1, "leeg-staat");
-  check(await A.getByText(/Nodig/).count() === 1, "uitnodig-kaart voor Senne");
+  check(await A.getByText("Nog geen films.").count() === 1, "leeg-staat");
+  check(await A.getByText(/is er nog niet/).count() === 1, "uitnodig-kaart voor Senne");
 
   // Film toevoegen via blad
-  await A.getByRole("button", {name:"Eerste film"}).click();
+  await A.getByRole("button", {name:"Film toevoegen"}).click();
   await A.waitForSelector("dialog#blad[open]");
   await shot(A, "04-blad-toevoegen");
   await A.fill("#titel", "Heat"); await A.fill("#jaar", "95");
-  await A.getByRole("button", {name:/Toevoegen/}).click();
+  await A.getByRole("button", {name:"Toevoegen", exact:true}).click();
   check(await A.locator("#jaar-fout").count() === 1, "jaar-fout inline");
   await A.fill("#jaar", "1995");
-  await A.getByRole("button", {name:/Toevoegen/}).click();
+  await A.getByRole("button", {name:"Toevoegen", exact:true}).click();
   await A.waitForSelector(".balken");
   await A.waitForTimeout(400);
   await shot(A, "05-film-vooraf");
@@ -62,9 +62,9 @@ const check = (ok, msg) => { if(!ok){ fouten.push(msg); console.log("FAIL", msg)
   check(await B.locator(".naamknop.sp-alex .staat").innerText().then(t=>t.includes("Bezet")), "Alex bezet bij Senne");
   await shot(B, "06-naam-B");
   await B.locator(".naamknop.sp-senne").click();
-  await B.waitForSelector(".held");
+  await B.waitForSelector(".filmrij.jij");
   await B.waitForTimeout(400);
-  await shot(B, "07-overzicht-B-held");
+  await shot(B, "07-overzicht-B-beurt");
   check(B.url() === BASE + "/", "deeplink-parameters weg uit de url");
 
   const pick = async (p, idx, n) => { await p.locator(".balken").nth(idx).locator("button").nth(n).click(); await p.waitForTimeout(250); };
@@ -74,7 +74,7 @@ const check = (ok, msg) => { if(!ok){ fouten.push(msg); console.log("FAIL", msg)
   await shot(A, "08-film-A-vooraf-gekozen");
   check(await A.getByText(/Wacht op/).count() >= 1, "A wacht op Senne na vooraf");
   // B opent film via held, kiest vooraf 3,0
-  await B.locator(".held").click(); await B.waitForSelector(".balken");
+  await B.locator(".filmrij.jij").first().click(); await B.waitForSelector(".balken");
   await pick(B, 0, 5);
   await A.waitForTimeout(600); await B.waitForTimeout(300);
   await shot(B, "09-film-B-na-vooraf");
@@ -92,23 +92,20 @@ const check = (ok, msg) => { if(!ok){ fouten.push(msg); console.log("FAIL", msg)
   await shot(B, "12-film-B-onthul");
   await A.waitForTimeout(400);
   await shot(A, "13-film-A-onthul");
-  check(await A.getByRole("button", {name:/Onthul/}).count() === 1, "A ziet Onthul-knop");
+  check(await A.getByRole("button", {name:"Bekijk uitslag"}).count() === 1, "A ziet Onthul-knop");
   check((await A.title()).startsWith("(1)"), "titel toont (1) bij openstaande uitslag: "+await A.title());
   // Stand-poort zolang niet onthuld
   await A.locator(".onder .tab").nth(2).click(); await A.waitForTimeout(300);
-  check(await A.getByText(/Eerst 1 openen/).count() === 1, "stand-poort bij ongeziene uitslag");
+  check(await A.getByText(/Bekijk eerst/).count() === 1, "stand-poort bij ongeziene uitslag");
   await shot(A, "14-stand-poort");
-  await A.getByRole("button", {name:"Open!"}).click();
-  await A.getByRole("button", {name:/Onthul/}).click();
+  await A.getByRole("button", {name:"Bekijk uitslag"}).click();
+  await A.getByRole("button", {name:"Bekijk uitslag"}).click();
   await A.waitForTimeout(3200);
   await shot(A, "15-uitslag-A");
-  const bannerTekst = await A.locator(".banner h3").innerText();
+  const bannerTekst = await A.locator(".banner h2").innerText();
   check(/Senne wint/.test(bannerTekst), "banner: Senne wint ("+bannerTekst+")");
   const scoreTekst = await A.locator(".banner .scores").innerText();
   check(scoreTekst.includes("7,5") && scoreTekst.includes("8,0"), "scores 7,5 en 8,0 ("+scoreTekst.replace(/\n/g," ")+")");
-  await A.locator("details.details summary").first().click();
-  await A.waitForTimeout(200);
-  await shot(A, "16-uitslag-A-details");
   // Stand
   await A.locator(".onder .tab").nth(2).click(); await A.waitForTimeout(300);
   await shot(A, "17-stand");
@@ -118,46 +115,45 @@ const check = (ok, msg) => { if(!ok){ fouten.push(msg); console.log("FAIL", msg)
   // Instellingen
   await A.getByRole("button", {name:"Instellingen"}).click(); await A.waitForTimeout(300);
   await shot(A, "19-instellingen");
-  await A.locator('label.keuze:has(input[name="i-thema"][value="licht"])').click(); await A.waitForTimeout(200);
-  await A.locator('label.keuze:has(input[name="i-tekst"][value="xl"])').click(); await A.waitForTimeout(200);
-  await A.locator('label.keuze:has(input[name="i-kiezer"][value="sterren"])').click(); await A.waitForTimeout(200);
-  await shot(A, "20-instellingen-licht-xl");
+  check(await A.locator('input[type=radio]').count() === 3, "instellingen: alleen thema (3 keuzes)");
+  await A.locator('.segment label:has(input[value="licht"])').click(); await A.waitForTimeout(200);
+  await shot(A, "20-instellingen-licht");
   check(await A.evaluate(()=>document.documentElement.dataset.thema) === "licht", "thema licht toegepast");
   await A.reload(); await A.waitForSelector(".onder"); await A.waitForTimeout(500);
   check(await A.evaluate(()=>document.documentElement.dataset.thema) === "licht", "thema blijft na herladen");
-  await shot(A, "21-overzicht-licht-xl");
-  // Horizontaal scrollen bij XL op 320 breed?
+  await shot(A, "21-overzicht-licht");
+  // Horizontaal scrollen op 320 breed?
   await A.setViewportSize({width:320, height:700}); await A.waitForTimeout(200);
   const breed = await A.evaluate(()=>document.documentElement.scrollWidth);
-  check(breed <= 320, "geen horizontale scroll bij XL op 320px (scrollWidth "+breed+")");
-  await shot(A, "22-overzicht-320-xl");
+  check(breed <= 320, "geen horizontale scroll op 320px (scrollWidth "+breed+")");
+  await shot(A, "22-overzicht-320");
 
-  // B: nieuwe film, sterkiezer op A, activiteit-toast
+  // B: nieuwe film, activiteit-toast
   await A.setViewportSize({width:390, height:844});
   await B.locator(".onder .tab").nth(1).click(); await B.waitForSelector("dialog#blad[open]");
-  await B.fill("#titel", "Past Lives"); await B.getByRole("button", {name:/Toevoegen/}).click();
+  await B.fill("#titel", "Past Lives"); await B.getByRole("button", {name:"Toevoegen", exact:true}).click();
   await B.waitForSelector(".balken");
   await A.waitForTimeout(2200);
   const toastA = await A.locator("#toast .toast").count() ? await A.locator("#toast .toast").innerText() : "";
   check(/Nieuw · Past Lives/.test(toastA), "A krijgt activiteit-toast ("+toastA+")");
   await shot(A, "23-overzicht-A-toast");
-  await A.locator(".held").click(); await A.waitForSelector(".balken");
-  await shot(A, "24-film-sterkiezer-licht");
+  await A.locator(".filmrij.jij").first().click(); await A.waitForSelector(".balken");
+  await shot(A, "24-film-licht");
   // Verwijderen met terug
-  await A.getByRole("button", {name:"Verwijder"}).click(); await A.waitForTimeout(300);
+  await A.getByRole("button", {name:"Verwijder film"}).click(); await A.waitForTimeout(300);
   check(await A.getByText("Past Lives").count() === 0 || true, "film verborgen na verwijderen");
   await shot(A, "25-verwijderd-toast");
   await A.locator("#toast .toast button").click(); await A.waitForTimeout(300);
-  check(await A.locator(".held").count() === 1, "film terug na Terug");
+  check(await A.locator(".filmrij.jij").count() === 1, "film terug na Terug");
   // Echt verwijderen
-  await A.locator(".held").click(); await A.waitForSelector(".balken");
-  await A.getByRole("button", {name:"Verwijder"}).click();
+  await A.locator(".filmrij.jij").first().click(); await A.waitForSelector(".balken");
+  await A.getByRole("button", {name:"Verwijder film"}).click();
   await A.waitForTimeout(6800);
   const st = await (await fetch(BASE + "/state")).json();
   check(st.db.films.length === 1, "film na 6 s echt weg in database ("+st.db.films.length+")");
   await B.waitForTimeout(500);
   await shot(B, "26-B-na-verwijderen");
-  check(await B.getByText("Past Lives is weg").count() + await B.locator(".leeg").count() >= 1, "B ziet dat de film weg is");
+  check(await B.getByText("Past Lives is verwijderd").count() + await B.locator(".leeg").count() >= 1, "B ziet dat de film weg is");
 
   // Overname: B kiest Alex op ander toestel → A merkt het bij zichtbaar worden
   console.log("\nFOUTEN:", fouten.length); fouten.forEach(f=>console.log(" -", f));
