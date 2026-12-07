@@ -36,7 +36,7 @@ button.tekst:hover:not(:disabled){color:var(--tekst);border-color:transparent}
 input[type=text]{width:100%;min-height:48px;padding:0 12px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px}
 input[type=file]{display:none}
 input.code,.codevast{font-family:var(--mono);font-size:28px;letter-spacing:.3em;font-weight:700}
-input.code{min-height:64px;text-align:center}
+input.code{min-height:64px;text-align:center;text-indent:.3em}
 label{display:block;margin-bottom:6px;font-size:14px;color:var(--dim)}
 .veld{flex:1}
 .rij2{display:flex;gap:12px;align-items:flex-end}
@@ -163,38 +163,78 @@ details > .kolom{padding:4px 4px 16px}
 </head>
 <body>
 <div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+  integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script>
 "use strict";
-/* ---------- Opslag (enige plek die de database kent; later te vervangen door Supabase) ----------
-   Alle data van een room staat onder rooms/<code>/. */
+/* ---------- Opslag: Supabase (enige plek die de database kent) ----------
+   Tabellen rooms, claims, films, posters en invoer; elke rij heeft kolom room = het roomnummer.
+   Schema en rechten: supabase/schema.sql. De sleutel hieronder is publiek; RLS bepaalt wat mag. */
+const SUPABASE_URL = "https://kytbthmjithwlkcovctt.supabase.co";
+const SUPABASE_KEY = "sb_publishable_G9_ZbY2NE8RQKXamkuGUtg_eKo600xN";
+const ok = ({data, error}) => { if(error) throw error; return data; };
+let kanaalNr = 0;
 const opslag = {
-  db: null, room: null, klaar: null,
-  init(){
-    return this.klaar ||= (async()=>{
-      try{ this.db = window.claude ? await Promise.race([claude.use("db"), new Promise(r=>setTimeout(()=>r(null),10000))]) : null; }
-      catch(e){ this.db = null; }
-      return !!this.db;
-    })();
+  db: null, room: null,
+  async init(){
+    try{ this.db ||= window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:false}}) : null; }
+    catch(e){ this.db = null; }
+    return !!this.db;
   },
-  col(naam){ return this.db.collection("rooms/"+this.room+"/"+naam); },
-  async roomBestaat(code){ return (await this.db.doc("rooms/"+code).get()).exists; },
-  async maakRoom(code){ return this.db.doc("rooms/"+code).set({ts:Date.now()}); },
+  async roomBestaat(code){ return !!ok(await this.db.from("rooms").select("code").eq("code",code).maybeSingle()); },
+  async rooms(){ return ok(await this.db.from("rooms").select("code")).map(r=>r.code); },
+  async maakRoom(code){ // false als het nummer al bestaat
+    const {error} = await this.db.from("rooms").insert({code});
+    if(error && error.code==="23505") return false;
+    if(error) throw error;
+    return true;
+  },
   /* Wie is wie: per room en naam het apparaat dat die naam heeft gekozen. */
   async leesClaims(code){
-    const r = await Promise.all(["alex","senne"].map(n=>this.db.doc("rooms/"+code+"/claims/"+n).get()));
-    return {alex:r[0].exists&&r[0].data().apparaat||null, senne:r[1].exists&&r[1].data().apparaat||null};
+    const c = {alex:null, senne:null};
+    for(const r of ok(await this.db.from("claims").select("naam,apparaat").eq("room",code))) c[r.naam] = r.apparaat||null;
+    return c;
   },
-  async claim(code, naam, apparaat){ return this.db.doc("rooms/"+code+"/claims/"+naam).set({apparaat, ts:Date.now()}); },
-  abonneer(naam, naarState, bijFout){ return this.col(naam).onSnapshot(s=>naarState(s.docs.map(d=>({id:d.id, ...d.data()}))), bijFout); },
-  async voegFilmToe(film){ return (await this.col("films").add(film)).id; },
-  async bewaarPoster(filmId, data){ return this.col("posters").doc(filmId).set({data}); },
-  async bewaarInvoer(filmId, speler, waarden){ return this.col("invoer").doc(filmId+"_"+speler).set({film:filmId, speler, ...waarden}); }
+  async claim(code, naam, apparaat){ ok(await this.db.from("claims").upsert({room:code, naam, apparaat, ts:Date.now()})); },
+  /* Volgt een tabel van de huidige room: direct alles ophalen, opnieuw zodra het live-kanaal (weer) staat,
+     daarna losse wijzigingen. zet(rijen, alles) krijgt bij alles=true de volledige lijst. */
+  abonneer(tabel, zet, bijFout){
+    const room = this.room, db = this.db; let weg = false, laatste = 0, keer = 0, tussendoor = null;
+    const alles = async()=>{
+      const n = ++laatste; tussendoor = [];
+      const {data, error} = await db.from(tabel).select("*").eq("room", room);
+      if(weg || n!==laatste) return;
+      const extra = tussendoor; tussendoor = null;
+      if(error) return bijFout(error);
+      zet(data, true); if(extra.length) zet(extra, false); // wijzigingen tijdens het ophalen niet kwijtraken
+    };
+    alles();
+    const kanaal = db.channel("reetins-"+tabel+"-"+room+"-"+(++kanaalNr))
+      .on("postgres_changes", {event:"*", schema:"public", table:tabel, filter:"room=eq."+room}, async p=>{
+        let r = p.new; if(!r || !Object.keys(r).length) return;
+        if(tabel==="posters"){ // grote rij: los ophalen zodat de afbeelding altijd compleet is
+          const {data} = await db.from("posters").select("*").eq("film", r.film).maybeSingle();
+          if(!data) return; r = data;
+        }
+        if(weg) return;
+        if(tussendoor) tussendoor.push(r);
+        zet([r], false);
+      })
+      // Posters zijn groot: alleen opnieuw ophalen na een herverbinding, niet bij de eerste keer.
+      .subscribe(status=>{ if(status==="SUBSCRIBED" && (keer++ || tabel!=="posters")) alles(); });
+    const stop = ()=>{ weg = true; db.removeChannel(kanaal); };
+    stop.vernieuw = tabel==="posters" ? null : alles;
+    return stop;
+  },
+  async voegFilmToe(film){ return ok(await this.db.from("films").insert({room:this.room, ...film}).select().single()); },
+  async bewaarPoster(film, data){ ok(await this.db.from("posters").upsert({film, room:this.room, data})); },
+  async bewaarInvoer(film, speler, waarden){ return ok(await this.db.from("invoer").upsert({film, speler, room:this.room, ...waarden}).select().single()); }
 };
 
 /* ---------- Spelregels ---------- */
 const SP = ["alex","senne"], NAAM = {alex:"Alex", senne:"Senne"}, K = ["vooraf","achteraf","eigen"];
 const WAARDEN = [0.5,1,1.5,2,2.5,3,3.5,4,4.5,5];
-const CODE = /^\d{1,6}$/;
+const CODE = /^[1-9]$/; // rooms zijn genummerd 1 tot 9
 const ander = s => s==="alex" ? "senne" : "alex";
 const punten = (voorspeld, echt) => Math.max(0, 10 - 2*Math.abs(voorspeld - echt));
 const f = (n,d=1) => n==null ? "–" : n.toFixed(d).replace(".",",");
@@ -230,12 +270,22 @@ function verbind(code){
   verbreek(); opslag.room = code;
   S.timer = setTimeout(()=>{ if(!(S.klaar.films&&S.klaar.invoer)){ S.traag = true; render(); } },10000);
   const fout = e=>{ S.fout = "Verbinding verloren ("+(e&&e.code||"fout")+"). Herlaad de pagina."; render(); };
+  // Elke tabel komt in een object in S, op sleutel; bij alles=true wordt het hele object vervangen.
+  const volg = (tabel, sleutel, waarde=r=>r) => opslag.abonneer(tabel, (rijen, alles)=>{
+    if(alles){ S[tabel] = {}; S.fout = ""; if(tabel in S.klaar) S.klaar[tabel] = true; } // gelukt: eerdere verbindingsfout weg
+    rijen.forEach(r=>S[tabel][sleutel(r)] = waarde(r));
+    bijWijziging();
+  }, fout);
   S.afmelden = [
-    opslag.abonneer("films", rijen=>{ S.films = {}; rijen.forEach(r=>S.films[r.id]=r); S.klaar.films = true; bijWijziging(); }, fout),
-    opslag.abonneer("invoer", rijen=>{ S.invoer = {}; rijen.forEach(r=>S.invoer[r.id]=r); S.klaar.invoer = true; bijWijziging(); }, fout),
-    opslag.abonneer("posters", rijen=>{ S.posters = {}; rijen.forEach(r=>S.posters[r.id]=r.data); bijWijziging(); }, fout)
+    volg("films", r=>r.id),
+    volg("invoer", r=>r.film+"_"+r.speler),
+    volg("posters", r=>r.film, r=>r.data)
   ];
 }
+// Terug naar de app (telefoon uit slaapstand): films en invoer opnieuw ophalen voor het geval er iets is gemist.
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState==="visible") S.afmelden.forEach(u=>u.vernieuw && u.vernieuw());
+});
 
 function scores(fid){ // alleen aanroepen bij stap "onthuld"
   const r = {};
@@ -314,13 +364,6 @@ const apparaat = (()=>{
   }
   return id;
 })();
-const willekeurigeCode = () => { const b = new Uint32Array(1); crypto.getRandomValues(b); return String(100000 + b[0] % 900000); };
-
-/* Na 5 onbekende codes kort wachten, zodat roomcodes niet te raden zijn. */
-const pogingen = () => { try{ return JSON.parse(lees("reetins-pogingen")||"{}"); }catch(e){ return {}; } };
-const geblokkeerd = () => { const p = pogingen(); return p.tot>Date.now() ? Math.ceil((p.tot-Date.now())/1000) : 0; };
-const misluk = () => { const n = (pogingen().n||0)+1; schrijf("reetins-pogingen", JSON.stringify(n>=5 ? {n:0,tot:Date.now()+60000} : {n,tot:0})); };
-const gelukt = () => schrijf("reetins-pogingen", null);
 
 async function laadClaims(){
   try{ S.claims = await opslag.leesClaims(S.room); }
@@ -359,42 +402,43 @@ async function wissel(andereRoom){
 function startScherm(){
   const fout = h("p",{class:"melding",role:"alert",hidden:!S.melding}, S.melding);
   const zeg = t=>{ fout.textContent = t; fout.hidden = false; };
-  const code = h("input",{id:"code",class:"code",type:"text",inputmode:"numeric",autocomplete:"off",maxlength:"6",placeholder:"000000",
-    value:lees("reetins-room")||"", oninput:e=>{ e.target.value = e.target.value.replace(/\D/g,""); }});
+  const vorige = lees("reetins-room");
+  const code = h("input",{id:"code",class:"code",type:"text",inputmode:"numeric",autocomplete:"off",maxlength:"1",placeholder:"1",
+    value:CODE.test(vorige||"") ? vorige : "", oninput:e=>{ e.target.value = e.target.value.replace(/[^1-9]/g,"").slice(-1); }});
   const open = h("button",{class:"hoofd",type:"submit"}, "Verder");
   const maak = h("button",{type:"button",onclick:()=>nieuw()},"Nieuwe room maken");
   const knoppen = uit => { open.disabled = uit; maak.disabled = uit; };
   const fouttekst = e => e.tekst || "Geen verbinding ("+(e&&e.code||"fout")+"). Probeer opnieuw.";
-  const dbKlaar = async()=>{ if(!(await opslag.init())) throw {tekst:"Opslag niet beschikbaar. Open Reetins via claude.ai en log in."}; };
+  const dbKlaar = async()=>{ if(!(await opslag.init())) throw {tekst:"Opslag niet bereikbaar. Controleer je internet en herlaad de pagina."}; };
 
   async function ga(){
     S.melding = ""; fout.hidden = true;
-    const w = geblokkeerd(); if(w) return zeg("Te vaak een onbekende code. Probeer over "+w+" seconden opnieuw.");
     const c = code.value.trim();
-    if(!CODE.test(c)) return zeg("Code: 1 tot 6 cijfers.");
+    if(!CODE.test(c)) return zeg("Room: één cijfer van 1 tot 9.");
     knoppen(true);
     try{
       await dbKlaar();
-      if(!(await opslag.roomBestaat(c))){ misluk(); throw {tekst:"Room "+c+" bestaat niet. Controleer de code of maak een nieuwe room."}; }
+      if(!(await opslag.roomBestaat(c))) throw {tekst:"Room "+c+" bestaat nog niet. Controleer het nummer of maak een nieuwe room."};
     }catch(e){ knoppen(false); return zeg(fouttekst(e)); }
-    gelukt(); S.nieuweRoom = false; naarNaam(c);
+    S.nieuweRoom = false; naarNaam(c);
   }
-  async function nieuw(){
+  async function nieuw(){ // laagste vrije nummer; als iemand anders het net pakte, het volgende
     S.melding = ""; fout.hidden = true; knoppen(true);
     try{
       await dbKlaar();
+      const bezet = new Set(await opslag.rooms());
       let c = null;
-      for(let i=0; i<10 && !c; i++){ const k = willekeurigeCode(); if(!(await opslag.roomBestaat(k))) c = k; }
-      if(!c) throw {tekst:"Geen vrije code gevonden. Probeer opnieuw."};
-      await opslag.maakRoom(c); S.nieuweRoom = true; naarNaam(c);
+      for(let n=1; n<=9 && !c; n++) if(!bezet.has(String(n)) && await opslag.maakRoom(String(n))) c = String(n);
+      if(!c) throw {tekst:"Alle rooms (1 tot 9) zijn in gebruik. Vul het nummer van jullie room in."};
+      S.nieuweRoom = true; naarNaam(c);
     }catch(e){ knoppen(false); zeg(fouttekst(e)); }
   }
 
   return [h("h1",{},"Reetins"),
     h("form",{class:"kolom",onsubmit:e=>{ e.preventDefault(); ga(); }},
-      h("div",{}, h("label",{for:"code"},"Roomcode"), code),
+      h("div",{}, h("label",{for:"code"},"Room (1 tot 9)"), code),
       fout, open, maak),
-    h("p",{class:"dim"},"Vul de code van jullie room in, of maak een nieuwe. Daarna kies je je naam. Dit apparaat onthoudt wie je bent.")];
+    h("p",{class:"dim"},"Vul het nummer van jullie room in, of maak een nieuwe. Daarna kies je je naam. Dit apparaat onthoudt wie je bent.")];
 }
 
 /* ---------- Scherm 2: naam kiezen (twee knoppen) ---------- */
@@ -409,7 +453,7 @@ function naamScherm(){
   return [h("h1",{},"Reetins"),
     h("div",{class:"vast"}, h("div",{}, h("small",{},"Room"), h("span",{class:"codevast"},S.room)),
       h("button",{type:"button",onclick:()=>wissel(true)},"Andere room")),
-    S.nieuweRoom ? h("p",{class:"dim"},"Nieuwe room gemaakt. Geef deze code aan de ander.") : null,
+    S.nieuweRoom ? h("p",{class:"dim"},"Nieuwe room gemaakt. Geef dit nummer aan de ander.") : null,
     meldingEl(),
     h("h2",{},"Wie ben jij?"),
     h("div",{class:"namen"}, SP.map(knop)),
@@ -445,11 +489,19 @@ function toevoegForm(){
     const titel = S.nieuw.titel.trim(), jaar = S.nieuw.jaar.trim();
     if(!titel) return;
     if(jaar && !(/^\d{4}$/.test(jaar) && +jaar>=1888 && +jaar<=2100)){ S.melding = "Jaar: vier cijfers, bijvoorbeeld 1999."; render(); return; }
+    if(S.bezig) return; // niet twee keer toevoegen bij dubbel tikken
+    S.bezig = true;
     try{
-      const id = await opslag.voegFilmToe({titel, jaar: jaar?+jaar:null, door:S.me, ts:Date.now()});
-      if(S.nieuw.poster) await opslag.bewaarPoster(id, S.nieuw.poster);
-      S.nieuw = {titel:"",jaar:"",poster:null}; S.toevoegen = false; S.melding = ""; openFilm(id);
-    }catch(err){ S.melding = "Toevoegen mislukt ("+(err&&err.code||"fout")+"). Probeer opnieuw."; render(); }
+      const fl = await opslag.voegFilmToe({titel, jaar: jaar?+jaar:null, door:S.me, ts:Date.now()});
+      S.films[fl.id] = fl;
+      const poster = S.nieuw.poster;
+      S.nieuw = {titel:"",jaar:"",poster:null}; S.toevoegen = false; S.melding = "";
+      if(poster){
+        try{ await opslag.bewaarPoster(fl.id, poster); S.posters[fl.id] = poster; }
+        catch(err){ S.melding = "Film toegevoegd, maar de poster opslaan mislukte ("+(err&&err.code||"fout")+")."; }
+      }
+      S.bezig = false; openFilm(fl.id, true);
+    }catch(err){ S.bezig = false; S.melding = "Toevoegen mislukt ("+(err&&err.code||"fout")+"). Probeer opnieuw."; render(); }
   }},
     h("div",{class:"rij2"},
       h("div",{class:"veld"}, h("label",{for:"titel"},"Titel"), h("input",{id:"titel",type:"text",maxlength:"120",required:true,value:S.nieuw.titel,oninput:e=>S.nieuw.titel=e.target.value})),
@@ -498,11 +550,15 @@ function meldingEl(){ return S.fout ? h("p",{class:"melding",role:"alert"},S.fou
 /* Een keuze wordt direct opgeslagen. Schrijfacties lopen achter elkaar. */
 function kies(fid, k, w){
   if(actueel(fid,k)===w) return;
+  const me = S.me, room = S.room;
   (S.draft[fid] ||= {})[k] = w; S.melding = ""; render();
   S.rij = S.rij.then(async()=>{
+    if(S.me!==me || S.room!==room) return; // intussen van speler of room gewisseld
     const waarden = {}; for(const x of K) waarden[x] = actueel(fid,x);
-    try{ await opslag.bewaarInvoer(fid, S.me, waarden); if(S.draft[fid] && S.draft[fid][k]===w) delete S.draft[fid][k]; }
-    catch(err){ if(S.draft[fid]) delete S.draft[fid][k]; S.melding = "Opslaan mislukt ("+(err&&err.code||"fout")+"). Probeer opnieuw."; }
+    try{
+      S.invoer[fid+"_"+me] = await opslag.bewaarInvoer(fid, me, waarden); // direct tonen, niet wachten op live-update
+      if(S.draft[fid] && S.draft[fid][k]===w) delete S.draft[fid][k];
+    }catch(err){ if(S.draft[fid]) delete S.draft[fid][k]; S.melding = "Opslaan mislukt ("+(err&&err.code||"fout")+"). Probeer opnieuw."; }
     render();
   });
 }
@@ -567,7 +623,7 @@ function blokKop(titel, fid, sleutels){
     }))];
 }
 
-function openFilm(id){ S.filmId = id; S.scherm = "film"; S.melding = ""; render(); scrollTo(0,0); }
+function openFilm(id, houdMelding){ S.filmId = id; S.scherm = "film"; if(!houdMelding) S.melding = ""; render(); scrollTo(0,0); }
 
 function stappenEl(st){
   const i = {vooraf:0, achteraf:1, onthuld:2}[st];
@@ -584,7 +640,7 @@ function filmScherm(){
     h("div",{class:"filmkop"}, posterEl(poster, true),
       h("div",{class:"kolom"}, h("h2",{},filmNaam(fl)), h("p",{class:"dim"},"Toegevoegd door "+NAAM[fl.door]),
         fl.door===S.me ? h("div",{}, posterKiezer(poster?"Poster wijzigen":"Poster toevoegen", async d=>{
-          try{ await opslag.bewaarPoster(fid, d); }catch(err){ S.melding = "Poster opslaan mislukt ("+(err&&err.code||"fout")+")."; render(); }
+          try{ await opslag.bewaarPoster(fid, d); S.posters[fid] = d; render(); }catch(err){ S.melding = "Poster opslaan mislukt ("+(err&&err.code||"fout")+")."; render(); }
         })) : null)),
     stappenEl(st)
   ];
@@ -723,7 +779,11 @@ document.addEventListener("focusout",()=>{
 /* Bij openen: onthouden room en naam direct herstellen, mits deze naam niet naar een ander apparaat is gegaan. */
 async function opstart(){
   const r = lees("reetins-room"), m = lees("reetins-me");
-  if(!(r && CODE.test(r))){ render(); opslag.init(); return; }
+  if(!(r && CODE.test(r))){ // geen of oude (zescijferige) room: opnieuw kiezen
+    if(r){ schrijf("reetins-room", null); schrijf("reetins-me", null); }
+    schrijf("reetins-pogingen", null); // restant van de oude codeblokkade
+    render(); opslag.init(); return;
+  }
   S.room = r; S.scherm = "laden"; render();
   try{
     if(!(await opslag.init())) throw 0;
