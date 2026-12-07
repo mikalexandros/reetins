@@ -10,6 +10,9 @@ const check = (ok, msg) => { if(!ok){ fouten.push(msg); console.log("FAIL", msg)
 (async () => {
   await fetch(BASE + "/reset");
   const browser = await chromium.launch();
+  // Echte gebruikers tikken niet binnen 350 ms na een schermwissel (dubbeltik-slot in de app): klikken wacht daarop.
+  { const proto = Object.getPrototypeOf((await (await browser.newContext()).newPage()).locator("body")), klik = proto.click;
+    proto.click = async function(o){ await this.page().waitForFunction(()=>!(typeof S!=="undefined" && performance.now()<S.tikSlot)).catch(()=>{}); return klik.call(this, o); }; }
   const mk = async (naam, opts={}) => {
     const c = await browser.newContext({viewport:{width:390, height:844}, deviceScaleFactor:1, ...opts});
     await c.grantPermissions(["clipboard-read","clipboard-write"], {origin: BASE});
@@ -67,27 +70,27 @@ const check = (ok, msg) => { if(!ok){ fouten.push(msg); console.log("FAIL", msg)
   await shot(B, "07-overzicht-B-held");
   check(B.url() === BASE + "/", "deeplink-parameters weg uit de url");
 
-  const pick = async (p, idx, n) => { await p.locator(".balken").nth(idx).locator("button").nth(n).click(); await p.waitForTimeout(250); };
+  const pick = async (p, k, n) => { await p.locator('[data-focus="k-'+k+'-'+n+'"]').click(); await p.waitForTimeout(450); }; // kiezer klapt na de eerste keuze in
   // A vooraf 4,0 (index 7)
-  await pick(A, 0, 7);
+  await pick(A, "vooraf", 7);
   await A.waitForTimeout(400);
   await shot(A, "08-film-A-vooraf-gekozen");
   check(await A.getByText(/Wacht op/).count() >= 1, "A wacht op Senne na vooraf");
   // B opent film via held, kiest vooraf 3,0
   await B.locator(".held").click(); await B.waitForSelector(".balken");
-  await pick(B, 0, 5);
+  await pick(B, "vooraf", 5);
   await A.waitForTimeout(600); await B.waitForTimeout(300);
   await shot(B, "09-film-B-na-vooraf");
   // A moet nu achteraf zien
   await shot(A, "10-film-A-achteraf");
   check(await A.locator(".balken").count() === 2, "A ziet twee kiezers achteraf ("+await A.locator(".balken").count()+")");
-  await pick(A, 0, 6); await pick(A, 1, 8);
+  await pick(A, "achteraf", 6); await pick(A, "eigen", 8);
   await A.waitForTimeout(300);
   await shot(A, "11-film-A-achteraf-klaar");
   // B achteraf
   await B.waitForTimeout(300);
   check(await B.locator(".balken").count() >= 2, "B ziet kiezers achteraf");
-  await pick(B, 0, 7); await pick(B, 1, 4);
+  await pick(B, "achteraf", 7); await pick(B, "eigen", 4);
   await B.waitForTimeout(600);
   await shot(B, "12-film-B-onthul");
   await A.waitForTimeout(400);

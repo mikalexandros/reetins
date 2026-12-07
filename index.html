@@ -97,8 +97,10 @@ Object.values(OS).forEach(q=>q.addEventListener("change", ()=>{ pasToe(); if(typ
   src:url(https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible-next@5.3.1/files/atkinson-hyperlegible-next-latin-700-normal.woff2) format("woff2")}
 
 *{box-sizing:border-box}
-html{font-size:calc(100% * var(--schaal));background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--tekst);font:500 var(--t-m)/var(--regel) var(--sans);letter-spacing:var(--letters);word-spacing:var(--woorden);-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere}
+html{font-size:calc(100% * var(--schaal));scroll-padding-top:4.5rem;scroll-padding-bottom:calc(5.5rem + env(safe-area-inset-bottom));background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tekst);font:500 var(--t-m)/var(--regel) var(--sans);letter-spacing:var(--letters);word-spacing:var(--woorden);-webkit-tap-highlight-color:transparent;overflow-wrap:break-word}
+/* Lange titels (één woord) mogen overal breken; vaste woorden en getallen niet. */
+.titel,.toasttekst,h2,.tweeregels small,.dubbel > span,.meta{overflow-wrap:anywhere}
 #app{max-width:40rem;margin:0 auto;padding:0 var(--s4) calc(var(--s6) + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--s5)}
 body.met-balk #app{padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
 h1,h2,h3,p{margin:0}
@@ -134,7 +136,7 @@ button.zacht{background:none}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 :root[data-thema="contrast"] :is(button,.kaart,.blok,input){border-width:2px}
 input[type=text],input[type=search]{width:100%;min-height:var(--tik);padding:0 var(--s3);background:var(--bg);border:var(--dik) solid var(--rand);border-radius:var(--r-knop);font-size:var(--t-l);font-weight:600}
-input[type=search]{font-size:var(--t-m);padding-left:2.5rem}
+input[type=search]{font-size:max(16px, var(--t-m));padding-left:2.5rem}
 input[aria-invalid="true"]{border-color:var(--fout);border-width:2px}
 input[type=file]{display:none}
 .veldlabel{display:block;margin-bottom:var(--s1);font-size:var(--t-s);font-weight:700;color:var(--dim)}
@@ -159,7 +161,7 @@ input[type=file]{display:none}
 .klein .ster{width:.95rem;height:.95rem} .klein .ster .volkader svg{width:.95rem}
 
 /* Kop en menubalk */
-.kop{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:var(--s2);min-height:3.5rem;
+.kop{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:var(--s2);min-height:3.5rem;container-type:inline-size;container-name:kop;
   margin:0 calc(-1 * var(--s4));padding:env(safe-area-inset-top) var(--s2) 0 var(--s4);background:var(--bg);border-bottom:var(--dik) solid var(--lijn)}
 .merk{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-m);font-weight:800}
 .roomtag{display:inline-flex;align-items:center;gap:2px;padding:.125rem .5rem;border:var(--dik) solid var(--rand);border-radius:var(--r-pil);font:800 var(--t-s) var(--mono);white-space:nowrap}
@@ -168,8 +170,15 @@ input[type=file]{display:none}
 .verb .stip{width:.625rem;height:.625rem;border-radius:50%;background:var(--ok)}
 .verb.weg{color:var(--fout)}
 .ikchip{margin-left:auto;display:flex;align-items:center;gap:var(--s2);font-size:var(--t-s);font-weight:800;min-width:0;white-space:nowrap}
-@media (max-width:22rem){.merk .woord{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .ikchip .woord{display:none}}
-.strook-fout{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s2) var(--s2) var(--s3);border:2px solid var(--fout);border-radius:var(--r-knop);color:var(--fout);font-weight:800}
+.ikchip .woord{overflow:hidden;text-overflow:ellipsis}
+.kop > *{flex:none} .kop > .ikchip{flex:0 1 auto}
+.kop .terugknop{padding:0 var(--s2) 0 0;color:var(--tekst);font-size:var(--t-m)}
+/* Smalle kop (klein scherm of grote tekst): eerst de naam weg, dan het woord Films, dan het roomnummer. */
+@container kop (max-width:25rem){.ikchip .woord{display:none}}
+@container kop (max-width:21rem){.kop .terugknop .woord{display:none} .kop .terugknop{width:var(--tik);padding:0}}
+@container kop (max-width:19rem){.kop .roomtag{display:none}}
+@container kop (max-width:17rem){.kop .ikchip{gap:0}}
+.strook-fout{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);padding:var(--s2) var(--s2) var(--s2) var(--s3);border:2px solid var(--fout);border-radius:var(--r-knop);color:var(--fout);font-weight:800}
 .strook-fout button{color:var(--tekst)}
 .onder{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--vlak);border-top:var(--dik) solid var(--lijn);padding-bottom:env(safe-area-inset-bottom)}
 .onder .binnen{max-width:40rem;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1fr;height:4rem}
@@ -192,6 +201,7 @@ input[type=file]{display:none}
 .sectiekop{font-size:var(--t-m)}
 .sectiekop.beurt{color:var(--actie-tekst)}
 .sectiekop.wacht{color:var(--wacht)}
+.sectierij{justify-content:space-between;flex-wrap:wrap}
 .aantal{font:800 var(--t-xs) var(--mono);padding:.0625rem .5rem;border-radius:var(--r-pil);border:var(--dik) solid currentColor}
 .leeg:not(.tegel){display:flex;flex-direction:column;align-items:center;gap:var(--s3);padding:var(--s6) var(--s4);text-align:center;color:var(--dim)}
 .leeg strong{font-size:var(--t-l);color:var(--tekst)}
@@ -199,14 +209,15 @@ input[type=file]{display:none}
 
 /* Startscherm */
 .startkop{display:flex;align-items:center;gap:var(--s2);padding-top:calc(var(--s4) + env(safe-area-inset-top))}
-.startkop h1{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-xl);font-weight:800;margin-right:auto}
-.tegels{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3)}
-.tegel{aspect-ratio:5/4;min-height:4.5rem;border-radius:var(--r-kaart);font:800 var(--t-2xl) var(--mono)}
+.startkop h1{display:flex;align-items:center;gap:var(--s2);font-size:min(var(--t-xl),7vw);font-weight:800;margin-right:auto;min-width:0}
+.tegels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+.tegel{min-width:0;width:100%;aspect-ratio:5/4;min-height:4.5rem;border-radius:var(--r-kaart);font:800 var(--t-2xl) var(--mono)}
 .tegel.leeg{background:none;border-style:dashed;color:var(--dim);font-weight:600;opacity:1}
 .tegel.hoofd{background:var(--actie);border-color:var(--actie);color:var(--actie-ink)}
+.tegels .tegel{min-height:4.5rem;font-size:var(--t-2xl)} /* wint van button.hoofd */
 
 /* Naam kiezen */
-.roombalk{display:flex;align-items:center;gap:var(--s2);padding-top:calc(var(--s3) + env(safe-area-inset-top))}
+.roombalk{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding-top:calc(var(--s3) + env(safe-area-inset-top))}
 .roombalk .groot{font:800 var(--t-xl) var(--mono)}
 .nieuwstrook{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s3) var(--s3) var(--s4);border-radius:var(--r-kaart);background:var(--actie-zacht);font-weight:800}
 .namen{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
@@ -234,7 +245,10 @@ input[type=file]{display:none}
 .filmrij:hover:not(:disabled){background:var(--vlak);border-color:var(--lijn)}
 .filmrij:active:not(:disabled){transform:none;background:var(--vlak2)}
 .filmrij.jij{box-shadow:inset 4px 0 0 var(--actie);padding-left:var(--s4)}
-.filmrij .midden{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s1)}
+.filmrij{flex-wrap:wrap;position:relative;padding-right:calc(1.25em + 1rem)}
+.filmrij > .ik:last-child{position:absolute;right:var(--s2);top:50%;margin-top:-.625em}
+.filmrij .midden{flex:1 1 5rem;min-width:0;display:flex;flex-direction:column;gap:var(--s1)}
+.filmrij > :nth-child(3){margin-left:auto}
 .filmrij .titel{font-weight:800;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .filmrij .onderregel{display:flex;align-items:center;gap:var(--s2);color:var(--dim);font-size:var(--t-s)}
 .filmrij .rechts{display:flex;align-items:center;gap:var(--s2);flex:none;font-weight:800}
@@ -248,9 +262,12 @@ input[type=file]{display:none}
 .poster{flex:none;width:var(--poster);aspect-ratio:2/3;background:var(--vlak2);border:var(--dik) solid var(--lijn);border-radius:6px;object-fit:cover;display:grid;place-items:center;color:var(--spoor)}
 .poster .ik{width:45%;height:45%}
 .poster.groot{width:6rem}
-.ministand{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:var(--s3);width:100%;padding:var(--s3) var(--s3) var(--s3) var(--s4);text-align:left;background:var(--vlak);border-color:var(--lijn);border-radius:var(--r-kaart)}
+@media (max-height:760px){.poster.groot{width:4rem} #app{gap:var(--s4)}}
+@media (max-height:700px){:root{--kiezer-h:5.5rem}}
+.ministand{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);width:100%;padding:var(--s3) var(--s3) var(--s3) var(--s4);text-align:left;background:var(--vlak);border-color:var(--lijn);border-radius:var(--r-kaart)}
 .ministand .kant{display:flex;align-items:center;gap:var(--s2);font:800 var(--t-l) var(--mono)}
 .ministand .kant .ik{color:var(--actie-tekst)}
+.ministand .touw{flex:1 1 3rem}
 .touw{display:flex;height:.75rem;border-radius:var(--r-pil);overflow:hidden;background:var(--spoor)}
 .touw i{display:block;height:100%;background:var(--sp)}
 .touw i + i{border-left:2px solid var(--vlak)}
@@ -288,11 +305,12 @@ dialog#blad[open]{animation:omhoog .2s ease-out}
 .posterknop .cam .ik{width:1.1rem;height:1.1rem}
 .posterknop.sleep .poster{outline:3px dashed var(--actie-tekst);outline-offset:2px}
 .stappen{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
-.stappen li{display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s2) var(--s1);border-bottom:4px solid var(--lijn);color:var(--spoor);font-size:var(--t-s);font-weight:800;text-align:center}
+.stappen li{display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s2) var(--s1);border-bottom:4px solid var(--lijn);color:var(--dim);font-size:var(--t-s);font-weight:800;text-align:center}
 .stappen li .ik{width:1.5rem;height:1.5rem}
 .stappen li.klaar{color:var(--tekst);border-color:var(--tekst)}
 .stappen li.jij{color:var(--actie-tekst);border-color:var(--actie-tekst)}
 .stappen li.wacht{color:var(--wacht);border-color:var(--wacht)}
+.stappen li.dicht{border-bottom-style:dashed}
 .stipjes{display:inline-flex;gap:4px}
 .stipjes i{width:.5rem;height:.5rem;border-radius:50%;box-shadow:inset 0 0 0 2px var(--sp)}
 .stipjes i.aan{background:var(--sp)}
@@ -320,15 +338,17 @@ dialog#blad[open]{animation:omhoog .2s ease-out}
 .opslag.ok{color:var(--ok)}
 .opslag.bezig{color:var(--wacht)}
 .uitlees{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:3rem}
-.uitlees .waarde{font:800 var(--t-3xl)/1 var(--mono);color:var(--sp)}
+.uitlees .waarde{font:800 var(--t-3xl)/1 var(--mono);color:var(--sp);white-space:nowrap}
 .uitlees.nul .waarde,.uitlees.voorlopig .waarde{color:var(--dim)}
-.uitlees .ster{width:1.5rem;height:1.5rem} .uitlees .ster .volkader svg{width:1.5rem}
+.uitlees .ster{width:min(1.5rem,6.5vw);height:min(1.5rem,6.5vw)} .uitlees .ster .volkader svg{width:min(1.5rem,6.5vw)}
+.uitlees .waarde{font-size:min(var(--t-3xl),11vw)}
 .balken{display:grid;grid-template-columns:repeat(10,1fr);gap:.25rem;height:var(--kiezer-h);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
 .balken button{height:100%;min-height:0;padding:0;border:0;border-radius:0;background:none;display:flex;align-items:flex-end;justify-content:center}
 .balken button:hover:not(:disabled),.balken button:active:not(:disabled){background:none;border:0;transform:none}
 .balken button:focus-visible{outline-offset:-1px}
 .balken button span{display:block;width:100%;height:var(--h);background:var(--spoor);border-radius:5px 5px 2px 2px;transition:background-color .08s}
 .balken button.vul span{background:var(--sp)}
+.balken:not(.sterkiezer) button:not(.vul) span{box-shadow:inset 0 0 0 1px var(--rand)}
 .balken button.kies span{box-shadow:inset 0 5px 0 var(--tekst)}
 .balken.voorlopig button.vul span{opacity:.6}
 .balken.sterkiezer{height:3.5rem;gap:0}
@@ -337,6 +357,7 @@ dialog#blad[open]{animation:omhoog .2s ease-out}
 .sterkiezer button:nth-child(odd){justify-content:flex-start}
 .sterkiezer button:nth-child(even){justify-content:flex-end}
 .sterkiezer button.vul svg{fill:var(--sp)}
+.sterkiezer button:not(.vul) svg{stroke:var(--rand);stroke-width:1.5}
 .balken.sterkiezer.voorlopig button.vul svg{opacity:.6}
 .schaalnrs{display:grid;grid-template-columns:repeat(10,1fr);gap:.25rem;font:800 var(--t-xs) var(--mono);color:var(--dim);text-align:center}
 .kiezer .wisknop{align-self:flex-start}
@@ -348,9 +369,9 @@ dialog#blad[open]{animation:omhoog .2s ease-out}
 .banner h3 > .ik{width:1.75rem;height:1.75rem;color:var(--actie-tekst)}
 .banner.zak{animation:zak .25s ease-out both}
 .scores{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
-.score{display:flex;flex-direction:column;align-items:center;gap:var(--s1)}
+.score{display:flex;flex-direction:column;align-items:center;gap:var(--s1);min-width:0}
 .score .wie{display:flex;align-items:center;gap:var(--s1);font-weight:800;font-size:var(--t-s)}
-.score .groot{font:800 var(--t-3xl)/1 var(--mono);color:var(--sp)}
+.score .groot{font:800 var(--t-3xl)/1 var(--mono);color:var(--sp);white-space:nowrap;font-size:min(var(--t-3xl),11vw)}
 .score .kroonplek{height:1.5rem;display:grid;place-items:center;color:var(--actie-tekst)}
 .score .kroonplek .ik{width:1.5rem;height:1.5rem}
 .score:not(.won) .groot{opacity:.8}
@@ -378,12 +399,15 @@ details > summary .pijl{margin-left:auto;transition:transform .15s}
 details[open] > summary .pijl{transform:rotate(180deg)}
 details > .kolom{padding:var(--s2) 0 var(--s4)}
 details.film > summary{min-height:var(--rij-h)}
-details.film > summary .titel{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+details.film > summary{flex-wrap:wrap;position:relative;padding-right:calc(1.25em + var(--s3))}
+details.film > summary .pijl{position:absolute;right:var(--s1);top:50%;margin-top:-.625em}
+details.film > summary .uitslagkort{margin-left:auto;flex-wrap:wrap}
+details.film > summary .titel{flex:1 1 6rem;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .formule{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-s)}
-.tabelkader{overflow-x:auto}
+.tabelkader{overflow-x:auto;position:relative}
 .tabel{width:100%;border-collapse:collapse}
 .tabel th,.tabel td{padding:var(--s2) var(--s2);border-bottom:var(--dik) solid var(--lijn);text-align:right;font-weight:600}
-.tabel td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tabel td{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tabel th:first-child{text-align:left}
 .tabel tbody th{font-weight:700;color:var(--dim)}
 .tabel tbody th .rij{gap:var(--s2)}
@@ -395,14 +419,15 @@ details.film > summary .titel{flex:1;min-width:0;display:-webkit-box;-webkit-lin
 
 /* Stand */
 .standkop{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
-.standkop .kant{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:var(--s4) var(--s2);border-radius:var(--r-kaart);background:color-mix(in srgb,var(--sp) 12%,var(--vlak));border:2px solid transparent}
+.standkop .kant{min-width:0;display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:var(--s4) var(--s2);border-radius:var(--r-kaart);background:color-mix(in srgb,var(--sp) 12%,var(--vlak));border:2px solid transparent}
 .standkop .kant.won{border-color:var(--sp)}
 .standkop .naamregel{display:flex;align-items:center;gap:var(--s2);font-weight:800}
-.standkop .groot{font:800 var(--t-3xl)/1 var(--mono);color:var(--sp)}
+.standkop .groot{font:800 var(--t-3xl)/1 var(--mono);color:var(--sp);white-space:nowrap;font-size:min(var(--t-3xl),11vw)}
 .standkop .kroonplek{height:1.5rem;color:var(--actie-tekst)} .standkop .kroonplek .ik{width:1.5rem;height:1.5rem}
 .meter{width:100%;height:.625rem;border-radius:var(--r-pil);background:var(--spoor);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--sp)}
-.smaak{display:flex;align-items:center;gap:var(--s3);font-weight:800}
+.smaak{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s1) var(--s3);font-weight:800}
+.smaak > *{flex:none} .smaak .groei{flex:1 0 auto}
 .smaak .groot{font:800 var(--t-2xl)/1 var(--mono)}
 .smaak > .ik{width:2rem;height:2rem;color:var(--k-roze)}
 .vormrij{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
@@ -435,7 +460,7 @@ label.keuze.staal input:checked + .optie{background:var(--staal);color:var(--op-
 .staal .optie .ik{width:1.4rem;height:1.4rem;stroke-width:3}
 .avkeuze .optie{width:3rem;height:3rem;min-width:0;padding:0;border-radius:50%;font-size:1.5rem}
 .spelerinst{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4);border-radius:var(--r-kaart);background:color-mix(in srgb,var(--sp) 10%,var(--vlak));border:2px solid var(--sp)}
-.spelerinst .naamregel{display:flex;align-items:center;gap:var(--s3);font-size:var(--t-l);font-weight:800}
+.spelerinst .naamregel{flex-wrap:wrap;display:flex;align-items:center;gap:var(--s3);font-size:var(--t-l);font-weight:800}
 .instknoppen{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .demo{padding:var(--s3) var(--s4);border:var(--dik) dashed var(--rand);border-radius:var(--r-kaart)}
 
@@ -450,6 +475,9 @@ body.met-balk #toast{bottom:calc(4.75rem + env(safe-area-inset-bottom))}
 .toast .toasttekst{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding:var(--s2) 0;line-height:1.25}
 .toast button{min-height:2.5rem;background:none;color:inherit;border:2px solid currentColor}
 .toast button:hover:not(:disabled){border-color:currentColor;background:rgb(127 127 127 / .2)}
+.toast button{flex:none;white-space:nowrap}
+.toast button:focus-visible{outline-color:currentColor;outline-offset:2px}
+#blad #toast{bottom:auto;top:calc(.75rem + env(safe-area-inset-top))} #blad #alarm{top:calc(4.75rem + env(safe-area-inset-top))}
 #feest{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
 
 /* Beweging */
@@ -471,6 +499,9 @@ body.met-balk #toast{bottom:calc(4.75rem + env(safe-area-inset-bottom))}
   .balken button span,.sterkiezer button svg{forced-color-adjust:none;background:Canvas;fill:Canvas;outline:1px solid CanvasText}
   .balken button.vul span{background:Highlight} .sterkiezer button.vul svg{fill:Highlight}
   .av,.stipjes i,.zes i,.vormrij i,.cellen b,.touw i,.meter i{forced-color-adjust:none}
+  .onder .tab[aria-current="page"]::before{forced-color-adjust:none;background:CanvasText}
+  .sorteer button[aria-pressed="true"],label.keuze input:checked + .optie{border:3px solid Highlight}
+  .stappen li.jij{border-bottom-color:Highlight}
 }
 </style>
 </head>
@@ -585,9 +616,11 @@ const filmNaam = fl => fl.titel + (fl.jaar ? " ("+fl.jaar+")" : "");
 const lees = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const schrijf = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
 const gezienSleutel = () => "reetins-gezien-"+S.room+"-"+S.me;
-function laadGezien(){ try{ S.gezien = new Set(JSON.parse(lees(gezienSleutel())||"[]")); }catch(e){ S.gezien = new Set(); } }
-function markeerGezien(fid){ S.gezien.add(fid); schrijf(gezienSleutel(), JSON.stringify([...S.gezien])); }
-function vergeetGezien(fid){ if(S.gezien.delete(fid)) schrijf(gezienSleutel(), JSON.stringify([...S.gezien])); }
+const opslagGezien = () => { try{ return JSON.parse(lees(gezienSleutel())||"[]"); }catch(e){ return []; } };
+function laadGezien(){ S.gezien = new Set(opslagGezien()); }
+// Eerst samenvoegen met wat er al staat: een tweede tabblad op dit toestel kan intussen iets gezien hebben.
+function markeerGezien(fid){ S.gezien = new Set([...opslagGezien(), ...S.gezien, fid]); schrijf(gezienSleutel(), JSON.stringify([...S.gezien])); }
+function vergeetGezien(fid){ S.gezien = new Set([...opslagGezien(), ...S.gezien]); S.gezien.delete(fid); schrijf(gezienSleutel(), JSON.stringify([...S.gezien])); }
 
 function scores(fid){ // alleen aanroepen bij stap "onthuld"
   const r = {};
@@ -616,6 +649,7 @@ const standPer = () => Object.fromEntries(stand().map(x=>[x.s,x])); // de weerga
 
 /* Indeling voor jou: open (uitslag klaar, nog niet bekeken), beurt, wacht, klaar. */
 function indeling(){
+  if(S.indelingCache) return S.indelingCache; // alleen gevuld tijdens één render()
   const o = {open:[], beurt:[], wacht:[], klaar:[]};
   if(!S.me) return {...o, jij:[]};
   for(const fl of filmsLijst()){
@@ -626,6 +660,7 @@ function indeling(){
   }
   o.beurt.sort((a,b)=>(stap(a.id)==="achteraf"?0:1)-(stap(b.id)==="achteraf"?0:1)); // achteraf eerst
   o.jij = [...o.open, ...o.beurt];
+  if(S.tekent) S.indelingCache = o;
   return o;
 }
 const jouwBeurtSoort = fl => stap(fl.id)==="onthuld" ? "open" : stap(fl.id);
@@ -653,7 +688,8 @@ function statistiek(){
 function reeksTot(fid){ // reeks van de winnaar van deze film, eindigend bij deze film
   const lijst = filmsLijst().filter(fl=>stap(fl.id)==="onthuld"), i = lijst.findIndex(fl=>fl.id===fid);
   const w = i<0 ? null : scores(fid).winnaar; if(!w) return 0;
-  let n = 0; for(const fl of lijst.slice(i)){ if(scores(fl.id).winnaar===w) n++; else break; }
+  // Stoppen bij een uitslag die je nog niet zag: anders verklapt de reeks wie die won.
+  let n = 0; for(const fl of lijst.slice(i)){ if(fl.id!==fid && !S.gezien.has(fl.id)) break; if(scores(fl.id).winnaar===w) n++; else break; }
   return n;
 }
 
@@ -728,6 +764,8 @@ const IK = {
   zoek:      "M16 10.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM14.5 14.5L20 20",
   download:  "M12 4v11M7 10l5 5 5-5M5 20h14",
   sorteer:   "M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4",
+  pijlneer:  "M12 4v16M6 14l6 6 6-6",
+  pijlop:    "M12 20V4M6 10l6-6 6 6",
   ster:      "M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"
 };
 const NS = "http://www.w3.org/2000/svg";
@@ -770,13 +808,22 @@ function standaard(){ // avatars blijven; terugdraaien via de melding
   INST = nieuw; pasToe(); bewaarInstellingen(); render();
   toast({ikoon:"opnieuw", tekst:"Standaard", actie:{tekst:"Terug", ikoon:"ongedaan", doe:()=>{ INST = vorige; pasToe(); bewaarInstellingen(); render(); }}});
 }
-window.addEventListener("storage", e=>{ if(e.key===INST_SLEUTEL){ INST = leesInstellingen(); pasToe(); render(); } });
+window.addEventListener("storage", e=>{
+  if(e.key===INST_SLEUTEL){ INST = leesInstellingen(); pasToe(); render(); }
+  else if(S.me && e.key===gezienSleutel()){ laadGezien(); bijWijziging(); } // ander tabblad opende een uitslag
+});
 
 /* ---------- Meldingen (buiten #app, dus een nieuwe weergave laat ze staan) ---------- */
 const VAK = {info:document.getElementById("toast"), fout:document.getElementById("alarm")};
+const SR = {info:document.getElementById("sr"), fout:document.getElementById("sr-alarm")};
 const T = {info:null, fout:null, rij:[]};
 let toetsKlik = false, focusVoorToast = null;
-document.addEventListener("click", e=>{ toetsKlik = e.detail===0; }, true);
+// Alleen een melding die door deze toetsaanslag ontstaat krijgt de focus, geen latere (bv. van de ander).
+document.addEventListener("click", e=>{ toetsKlik = e.detail===0 && e.isTrusted; if(toetsKlik) setTimeout(()=>{ toetsKlik = false; }); }, true);
+// Dubbel tikken: de tweede tik vlak na een schermwissel niet op het nieuwe scherm laten landen (toetsenbord mag wel).
+for(const soort of ["pointerdown","click"]) document.addEventListener(soort, e=>{
+  if(performance.now()<S.tikSlot && !(e.type==="click" && e.detail===0)){ e.stopPropagation(); e.preventDefault(); }
+}, true);
 function toast(o){
   const soort = o.soort==="fout" ? "fout" : "info";
   const huidig = T[soort];
@@ -789,7 +836,7 @@ function toast(o){
     o.ikoon ? ikoon(o.ikoon) : null,
     h("span",{class:"toasttekst"}, o.tekst, o.code ? h("small",{class:"code"}," "+o.code) : null),
     o.actie ? h("button",{type:"button",onclick:()=>{ sluitToast(soort); o.actie.doe(); }}, o.actie.ikoon ? ikoon(o.actie.ikoon) : null, o.actie.tekst) : null);
-  const t = {el, actie:!!o.actie, film:o.film||null, sinds:performance.now(), rest:duur, start:performance.now(), timer:0};
+  const t = {el, actie:!!o.actie, film:o.film||null, weg:o.weg||null, sinds:performance.now(), rest:duur, start:performance.now(), timer:0};
   const loop = ()=>{ t.start = performance.now(); t.timer = setTimeout(()=>sluitToast(soort), t.rest); };
   el.addEventListener("pointerenter", ()=>{ clearTimeout(t.timer); t.rest -= performance.now()-t.start; });
   el.addEventListener("pointerleave", loop);
@@ -817,7 +864,7 @@ function sluitToast(soort, stil){
 }
 /* Voorlezen voor schermlezers. */
 function zeg(t, dringend){
-  const el = document.getElementById(dringend ? "sr-alarm" : "sr");
+  const el = dringend ? SR.fout : SR.info;
   el.textContent = ""; requestAnimationFrame(()=>{ el.textContent = t; });
 }
 
@@ -943,7 +990,7 @@ function verbreek(){
   spoelWeg();
   S.afmelden.forEach(u=>u()); clearTimeout(S.timer); clearInterval(S.claimTimer); clearTimeout(S.activiteitTimer);
   Object.assign(S,{afmelden:[], films:{}, invoer:{}, posters:{}, klaar:{films:false,invoer:false}, traag:false, draft:{}, fout:"",
-    live:{films:false,invoer:false,posters:false}, verbinding:null, activiteit:[], uitklap:new Set(), bewerk:new Set(), onthullen:new Set(), claimTimer:0});
+    live:{films:false,invoer:false,posters:false}, verbinding:null, activiteit:[], uitklap:new Set(), bewerk:new Set(), onthullen:new Set(), claimTimer:0, zoek:""});
   opslag.room = null;
   werkBadgeBij();
 }
@@ -998,7 +1045,7 @@ function checkVerbinding(){
   S.verbinding = v;
   const weg = x => x==="offline" || x==="fout";
   if(weg(v) && !weg(oud)) zeg("Geen verbinding", true);
-  if(v==="live" && weg(oud)){ zeg("Weer online"); toast({ikoon:"check", tekst:"Weer online"}); }
+  if(v==="live" && weg(oud)) toast({ikoon:"check", tekst:"Weer online"}); // de melding zelf wordt al voorgelezen
 }
 window.addEventListener("online", ()=>{ inhalen(); controleerClaim(); checkVerbinding(); bijWijziging(); });
 window.addEventListener("offline", ()=>{ checkVerbinding(); bijWijziging(); });
@@ -1009,13 +1056,15 @@ async function controleerClaim(){
   const me = S.me, room = S.room; let c;
   try{ c = await opslag.leesClaims(room); }catch(e){ return; }
   if(S.me!==me || S.room!==room) return;
+  const zelfde = S.claims && SP.every(s=>S.claims[s]===c[s]);
   S.claims = c;
-  if(c[me]===apparaat) return bijWijziging();
+  if(c[me]===apparaat){ if(!zelfde) bijWijziging(); return; } // niets veranderd: niet elke minuut opnieuw tekenen
   if(!c[me]){ opslag.claim(room, me, apparaat).catch(()=>{}); S.claims = {...c, [me]:apparaat}; return; }
   spoelWeg();
   S.me = null; schrijf("reetins-me", null); S.draft = {}; S.bevestig = null; S.scherm = "naam"; S.uitklap = new Set(); S.bewerk = new Set();
   if(blad.open) blad.close();
-  toast({ikoon:"wissel", tekst:NAAM[me]+" zit nu op ander toestel"});
+  if(T.info && T.info.actie) sluitToast("info", true);
+  toast({ikoon:"wissel", tekst:NAAM[me]+" zit nu op een ander toestel"});
   S.badge = -1; werkBadgeBij(); render(); scrollTo(0,0);
 }
 
@@ -1107,7 +1156,7 @@ async function maakRoom(){
 }
 async function laadClaims(){
   try{ S.claims = await opslag.leesClaims(S.room); }
-  catch(e){ S.claims = {alex:null,senne:null}; toast({soort:"fout", ikoon:"fout", tekst:"Check mislukt", code:foutCode(e), actie:{tekst:"Opnieuw", ikoon:"opnieuw", doe:laadClaims}}); }
+  catch(e){ S.claims = {alex:null,senne:null}; toast({soort:"fout", ikoon:"fout", tekst:"Laden mislukt", code:foutCode(e), actie:{tekst:"Opnieuw", ikoon:"opnieuw", doe:laadClaims}}); }
   if(S.scherm==="naam") render();
 }
 function naarNaam(code){
@@ -1120,7 +1169,7 @@ async function klikNaam(n){
   S.bezig = true; render();
   let c;
   try{ c = await opslag.leesClaims(S.room); S.claims = c; }  // altijd vers: misschien net door een ander gekozen
-  catch(e){ S.bezig = false; render(); return toast({soort:"fout", ikoon:"fout", tekst:"Check mislukt", code:foutCode(e), actie:{tekst:"Opnieuw", ikoon:"opnieuw", doe:()=>klikNaam(n)}}); }
+  catch(e){ S.bezig = false; render(); return toast({soort:"fout", ikoon:"fout", tekst:"Laden mislukt", code:foutCode(e), actie:{tekst:"Opnieuw", ikoon:"opnieuw", doe:()=>klikNaam(n)}}); }
   S.bezig = false;
   if(c[n] && c[n]!==apparaat){ S.bevestig = n; S.focusNa = "nee"; render(); }
   else kiesNaam(n);
@@ -1133,14 +1182,15 @@ async function kiesNaam(n){
     if(eerder) await opslag.claim(S.room, eerder, null);
   }catch(e){ S.bezig = false; render(); return toast({soort:"fout", ikoon:"fout", tekst:"Mislukt", code:foutCode(e), actie:{tekst:"Opnieuw", ikoon:"opnieuw", doe:()=>kiesNaam(n)}}); }
   S.me = n; schrijf("reetins-me", n); S.bezig = false; S.bevestig = null; S.nieuweRoom = false; S.scherm = "overzicht"; S.badge = -1;
-  laadGezien(); verbind(S.room); render(); scrollTo(0,0);
+  S.onthullen = new Set(); laadGezien(); verbind(S.room); render(); scrollTo(0,0);
 }
 async function wissel(andereRoom){
   const room = S.room, me = S.me;
   spoelWeg();
   if(me) opslag.claim(room, me, null).catch(()=>{});
   if(blad.open) blad.close();
-  S.draft = {}; S.me = null; schrijf("reetins-me", null); S.uitklap = new Set(); S.bewerk = new Set(); S.terug = null; S.badge = -1;
+  if(T.info && T.info.actie) sluitToast("info", true); // "Terug" van de vorige speler hoort hier niet meer
+  S.draft = {}; S.me = null; schrijf("reetins-me", null); S.uitklap = new Set(); S.bewerk = new Set(); S.terug = null; S.badge = -1; S.zoek = "";
   if(andereRoom){
     verbreek(); S.room = null; schrijf("reetins-room", null); if(room) schrijf("reetins-laatste", room);
     S.scherm = "start"; S.nieuweRoom = false; render(); laadRooms();
@@ -1151,17 +1201,17 @@ async function wissel(andereRoom){
 
 /* ---------- Navigatie ---------- */
 function ga(scherm){
-  if(blad.open) blad.close();
+  sluitBlad();
   S.scherm = scherm; S.filmId = scherm==="film" ? S.filmId : null; S.uitklap = new Set(); S.bewerk = new Set();
   render(); scrollTo(0,0);
 }
 function openFilm(id){
-  if(blad.open) blad.close();
+  sluitBlad();
   S.filmId = id; S.scherm = "film"; S.uitklap = new Set(); S.bewerk = new Set();
   render(); scrollTo(0,0);
 }
 function naarInstellingen(){
-  if(blad.open) blad.close();
+  sluitBlad();
   S.terug = {scherm:S.scherm, filmId:S.filmId};
   S.scherm = "instellingen"; render(); scrollTo(0,0);
 }
@@ -1174,11 +1224,43 @@ function uitInstellingen(){
   if(S.scherm==="start") laadRooms();
 }
 
+/* Terugknop van telefoon of browser: één laag diep. Films (of room/naam) is de basis; film, stand en
+   instellingen liggen er als één stap bovenop. render() houdt de geschiedenis bij, popstate gaat terug. */
+const bovenop = () => S.scherm==="instellingen" || (!!S.me && (S.scherm==="film" || S.scherm==="stand"));
+function volgGeschiedenis(){
+  const st = history.state, nu = {r:1, scherm:S.scherm, filmId:S.filmId, room:S.room};
+  try{
+    if(bovenop()){ if(st && st.r) history.replaceState(nu, ""); else history.pushState(nu, ""); }
+    else if(st && st.r && !S.stilTerug){ S.stilTerug = true; history.back(); }
+  }catch(e){}
+}
+window.addEventListener("popstate", e=>{
+  if(S.stilTerug){ S.stilTerug = false; return; }
+  const st = e.state;
+  sluitBlad();
+  S.inPop = true;
+  try{
+    if(st && st.r){ // vooruit
+      if(st.scherm==="film" && S.me && S.films[st.filmId]){ S.scherm = "film"; S.filmId = st.filmId; }
+      else if(st.scherm==="stand" && S.me){ S.scherm = "stand"; S.filmId = null; }
+      else return;
+    } else {
+      if(S.scherm==="instellingen" && !S.me) return uitInstellingen();
+      if(!S.me || S.scherm==="overzicht") return;
+      S.scherm = "overzicht"; S.focusNa = S.filmId ? "rij-"+S.filmId : null; S.filmId = null;
+    }
+    S.uitklap = new Set(); S.bewerk = new Set();
+    render(); scrollTo(0,0);
+  }finally{ S.inPop = false; }
+});
+
 /* ---------- Ratings opslaan: elke keuze direct, schrijfacties achter elkaar ---------- */
 function kies(fid, k, w){
-  if(actueel(fid,k)===w) return;
-  const me = S.me, room = S.room;
-  (S.draft[fid] ||= {})[k] = w; S.bewerk.add(fid+":"+k); render();
+  if(actueel(fid,k)===w){ S.focusNa = null; return; }
+  const me = S.me, room = S.room, sleutel = fid+":"+k;
+  // Eerste keuze (niet via het potlood): na opslaan klapt de kiezer in, zodat de volgende stap in beeld komt.
+  const eerste = w!=null && bewaard(fid,me,k)==null && !S.uitklap.has(sleutel);
+  (S.draft[fid] ||= {})[k] = w; S.bewerk.add(sleutel); render();
   S.rij = S.rij.then(async()=>{
     if(S.me!==me || S.room!==room) return; // intussen van speler of room gewisseld
     try{
@@ -1187,7 +1269,13 @@ function kies(fid, k, w){
       if(S.me!==me || S.room!==room) return;
       S.invoer[fid+"_"+me] = rij; // direct tonen, niet wachten op live-update
       if(S.draft[fid] && S.draft[fid][k]===w) delete S.draft[fid][k];
-      flits("ok-"+fid+"-"+k); tril(TRIL.opgeslagen); zeg(w==null ? "Gewist" : "Opgeslagen");
+      flits("ok-"+fid+"-"+k); tril(TRIL.opgeslagen); if(w!=null) zeg("Opgeslagen");
+      if(eerste && !S.uitklap.has(sleutel) && !(S.draft[fid] && k in S.draft[fid]) && S.bewerk.delete(sleutel)){
+        S.tikSlot = performance.now()+350; // de lay-out verspringt: een snelle tweede tik niet laten doorvallen
+        const a = document.activeElement, f = a && a.dataset ? a.dataset.focus || "" : "";
+        if(S.scherm==="film" && S.filmId===fid && (f.startsWith("k-"+k+"-") || f==="wis-k-"+k))
+          S.focusNa = [...["achteraf","eigen"].filter(x=>x!==k && actueel(fid,x)==null).map(x=>"k-"+x+"-0"), "onthul", "uitslag", "volgende", "wijzig-"+k];
+      }
     }catch(err){
       if(S.draft[fid] && S.draft[fid][k]===w) delete S.draft[fid][k];
       if(S.films[fid] && S.room===room){
@@ -1200,9 +1288,10 @@ function kies(fid, k, w){
 }
 function wisWaarde(fid, k){
   const oud = actueel(fid,k); if(oud==null) return;
+  const me = S.me, room = S.room;
   S.focusNa = "k-"+k+"-0";
   kies(fid, k, null);
-  toast({ikoon:"wis", tekst:"Gewist", actie:{tekst:"Terug", ikoon:"ongedaan", doe:()=>kies(fid,k,oud)}});
+  toast({ikoon:"wis", tekst:"Gewist", actie:{tekst:"Terug", ikoon:"ongedaan", doe:()=>{ if(S.me===me && S.room===room) kies(fid,k,oud); }}});
 }
 
 /* ---------- Verwijderen met terugdraaien ---------- */
@@ -1212,14 +1301,15 @@ function verwijder(fid){
   S.weg.set(fid, {room, timer:setTimeout(()=>definitief(fid), 6000)});
   S.scherm = "overzicht"; S.filmId = null; S.uitklap = new Set(); S.bewerk = new Set();
   render(); scrollTo(0,0);
-  toast({ikoon:"prullenbak", tekst:"Verwijderd · "+fl.titel, voorrang:true, actie:{tekst:"Terug", ikoon:"ongedaan", doe:()=>{
-    const w = S.weg.get(fid); if(!w) return;
+  toast({ikoon:"prullenbak", tekst:"Verwijderd · "+fl.titel, voorrang:true, weg:fid, actie:{tekst:"Terug", ikoon:"ongedaan", doe:()=>{
+    const w = S.weg.get(fid); if(!w || w.bezig) return toast({soort:"fout", ikoon:"fout", tekst:"Al verwijderd"});
     clearTimeout(w.timer); S.weg.delete(fid); bijWijziging();
   }}});
 }
 async function definitief(fid){
   const w = S.weg.get(fid); if(!w || w.bezig) return;
   clearTimeout(w.timer); w.bezig = true;
+  if(T.info && T.info.weg===fid) sluitToast("info"); // geen "Terug" meer tonen als het al gebeurt
   try{
     await opslag.verwijderFilm(fid, w.room);
     S.weg.delete(fid);
@@ -1245,6 +1335,7 @@ function onthul(fid){
   flits("banner-"+fid);
   S.focusNa = "uitslag";
   render();
+  S.tikSlot = performance.now()+350; // tweede tik op "Onthul!" niet op de Deel-knop laten vallen
   requestAnimationFrame(()=>vier(fid));
   setTimeout(()=>{ if(S.animFilm===fid) S.animFilm = null; haalIn(); }, 2800);
 }
@@ -1253,7 +1344,8 @@ function vier(fid){
   const w = scores(fid).winnaar, soort = !w ? "gelijk" : w===S.me ? "winst" : "verlies";
   piep(soort); tril(TRIL[soort]);
   confetti(w ? [kleurVan(w), kleurVan(w)] : [kleurVan("alex"), kleurVan("senne")]);
-  zeg(w ? NAAM[w]+" wint" : "Gelijkspel");
+  const a = document.activeElement; // staat de focus al op de kop "X wint!", dan niet nog eens voorlezen
+  if(!(a && a.dataset && a.dataset.focus==="uitslag")) zeg(w ? NAAM[w]+" wint" : "Gelijkspel");
 }
 function vierTest(){ piep("winst", true); tril(TRIL.winst); confetti([kleurVan("alex"), kleurVan("senne")]); }
 
@@ -1302,7 +1394,7 @@ function uitslagKort(fid){
 }
 function porKnop(fl){
   const o = ander(S.me);
-  return h("button",{type:"button","data-focus":"por","aria-label":"Por "+NAAM[o],onclick:()=>por(fl)}, ikoon("bel"), "Por");
+  return h("button",{type:"button","data-focus":"por","aria-label":"Por "+NAAM[o]+" · "+fl.titel,onclick:()=>por(fl)}, ikoon("bel"), "Por");
 }
 function por(fl){ deel(fl.titel+" · jouw beurt ("+(stap(fl.id)==="vooraf" ? "vooraf" : "achteraf")+")", linkNaar(S.room, fl.id)); }
 const deelRoom = () => deel("Reetins · room "+S.room, linkNaar(S.room));
@@ -1312,13 +1404,15 @@ function kop(){
   const v = verbinding();
   const status = v==="live" ? h("span",{class:"verb"}, h("span",{class:"stip"}), h("span",{class:"sr"},"Live"))
     : v==="verbinden" ? h("span",{class:"verb"}, ikoon("laden","draai"), h("span",{class:"sr"},"Verbinden"))
-    : h("span",{class:"verb weg"}, ikoon("offline"), "Offline");
+    : h("span",{class:"verb weg"}, ikoon("offline"), h("span",{class:"sr"},"Offline")); // de strook eronder zegt het al
+  const film = S.scherm==="film";
   return [h("header",{class:"kop"},
-      h("h1",{class:"merk"}, ikoon("film"), h("span",{class:"woord"},"Reetins")),
+      film ? h("button",{type:"button",class:"tekst terugknop","data-focus":"terug","aria-label":"Films",onclick:()=>ga("overzicht")}, ikoon("terug"), h("span",{class:"woord","aria-hidden":"true"},"Films"))
+        : h("h1",{class:"merk"}, ikoon("film"), h("span",{class:"sr"},"Reetins")),
       h("span",{class:"roomtag"}, h("span",{"aria-hidden":"true"}, ikoon("hekje"), S.room), h("span",{class:"sr"},"Room "+S.room)),
       status,
       h("span",{class:"ikchip"}, avatar(S.me,"s"), h("span",{class:"woord"}, NAAM[S.me])),
-      instelKnop()),
+      infoKnop(), instelKnop()),
     v==="offline" || v==="fout" ? h("div",{class:"strook-fout"}, ikoon("offline"), h("span",{class:"groei"},"Geen verbinding"),
       h("button",{type:"button","data-focus":"opnieuw",onclick:()=>{ S.fout = ""; inhalen(); controleerClaim(); render(); }}, ikoon("opnieuw"), "Opnieuw")) : null];
 }
@@ -1328,7 +1422,7 @@ function onderbalk(){
     "aria-current":S.scherm===id || (id==="overzicht" && S.scherm==="film") ? "page" : null, onclick:()=>ga(id)}, ikoon(ik), h("span",{},tekst), extra);
   return h("nav",{class:"onder","aria-label":"Menu"}, h("div",{class:"binnen"},
     tab("overzicht","film","Films", n ? [h("span",{class:"badge","aria-hidden":"true"}, n>99?"99+":String(n)), h("span",{class:"sr"},", "+n+" voor jou")] : null),
-    h("button",{type:"button",class:"tab","aria-label":"Film toevoegen","data-focus":"nieuw",onclick:()=>openBlad("toevoegen","nieuw")},
+    h("button",{type:"button",class:"tab","aria-label":"Nieuw: film toevoegen","data-focus":"nieuw",onclick:()=>openBlad("toevoegen","nieuw")},
       h("span",{class:"rond"}, ikoon("plus")), h("span",{"aria-hidden":"true"},"Nieuw")),
     tab("stand","trofee","Stand")));
 }
@@ -1348,7 +1442,7 @@ function startScherm(){
     h("section",{class:"sectie"},
       kopKnop([ikoon("hekje"), " Room"], {style:"display:flex;align-items:center;gap:.5rem"}),
       h("div",{class:"tegels","aria-busy":S.roomsStatus==="laden" || S.bezig ? "true" : null}, ["1","2","3","4","5","6","7","8","9"].map(tegel)),
-      h("button",{type:"button",class:"breed","data-focus":"nieuwe-room",onclick:maakRoom}, S.bezig ? ikoon("laden","draai") : ikoon("plus"), "Nieuwe room"))];
+      h("button",{type:"button",class:"breed"+(bekend && !S.rooms.size ? " hoofd" : ""),"data-focus":"nieuwe-room",onclick:maakRoom}, S.bezig ? ikoon("laden","draai") : ikoon("plus"), "Nieuwe room"))];
 }
 
 /* ---------- Scherm 2: wie ben jij? ---------- */
@@ -1365,21 +1459,27 @@ function naamScherm(){
       h("span",{class:"groei"}),
       h("span",{class:"roomtag"}, h("span",{"aria-hidden":"true"}, ikoon("hekje"), S.room), h("span",{class:"sr"},"Room "+S.room)),
       h("button",{type:"button",class:"ikoonknop","aria-label":"Deel room","data-focus":"deel",onclick:deelRoom}, ikoon("deel")),
-      instelKnop()),
+      infoKnop(), instelKnop()),
     S.nieuweRoom ? h("div",{class:"nieuwstrook"}, ikoon("glans"), h("span",{class:"groei"},"Nieuw! Room "+S.room),
       h("button",{type:"button",class:"hoofd","data-focus":"deel-nieuw",onclick:deelRoom}, ikoon("deel"), "Deel")) : null,
     kopKnop("Wie ben jij?"),
     h("div",{class:"namen","aria-busy":!c ? "true" : null}, SP.map(knop)),
     b ? h("section",{class:"blok actief"},
         h("h3",{style:"font-size:var(--t-l)"}, ikoon("slot"), "Toch "+NAAM[b]+"?"),
-        h("p",{class:"dim"},"Ander toestel vliegt eruit"),
+        h("p",{class:"dim"},"Het andere toestel gaat eruit"),
         h("div",{class:"rij wrap"},
           h("button",{class:"hoofd groei",type:"button","data-focus":"ja",disabled:S.bezig,onclick:()=>kiesNaam(b)}, ikoon("check"), "Ik ben "+NAAM[b]),
           h("button",{type:"button","data-focus":"nee",onclick:()=>{ S.bevestig = null; S.focusNa = "naam-"+b; render(); }}, ikoon("sluit"), "Nee")))
       : null];
 }
 
-function ladenScherm(){ return [h("div",{class:"startkop"}, h("h1",{}, ikoon("film"), "Reetins")), h("div",{class:"kolom","aria-busy":"true"}, h("span",{class:"sr"},"Laden"), [1,2,3].map(()=>h("div",{class:"skelet"})))]; }
+function ladenScherm(){
+  const kopje = h("div",{class:"startkop"}, h("h1",{}, ikoon("film"), "Reetins"));
+  if(S.opstartFout) return [kopje, h("div",{class:"leeg"}, ikoon("offline","groot"), kopKnop("Geen verbinding"),
+    h("button",{type:"button",class:"hoofd","data-focus":"opnieuw",onclick:opstartOpnieuw}, ikoon("opnieuw"), "Opnieuw"),
+    h("button",{type:"button",class:"tekst","data-focus":"rooms",onclick:()=>{ S.opstartFout = null; clearTimeout(S.opstartTimer); S.scherm = "start"; render(); laadRooms(); }}, ikoon("hekje"), "Rooms"))];
+  return [kopje, h("div",{class:"kolom","aria-busy":"true"}, h("span",{class:"sr"},"Laden"), [1,2,3].map(()=>h("div",{class:"skelet"})))];
+}
 
 /* ---------- Scherm 3: films ---------- */
 function filmRij(fl, soort){
@@ -1394,7 +1494,7 @@ function filmRij(fl, soort){
     rechts, ikoon("verder"));
 }
 function held(fl){
-  return h("button",{type:"button",class:"held",style:fase(2400),"data-focus":"held",onclick:()=>openFilm(fl.id)},
+  return h("button",{type:"button",class:"held",style:fase(2400),"data-focus":"rij-"+fl.id,onclick:()=>openFilm(fl.id)},
     posterEl(S.posters[fl.id]),
     h("span",{class:"midden"}, h("span",{class:"titel"}, fl.titel), pil(jouwBeurtSoort(fl))),
     ikoon("verder"));
@@ -1423,8 +1523,7 @@ function overzicht(){
       held(d.jij[0]),
       d.jij.length>1 ? h("div",{class:"lijst"}, d.jij.slice(1).map(fl=>filmRij(fl,"jij"))) : null));
   } else if(d.wacht.length){
-    uit.push(h("div",{class:"wachtkaart"}, ikoon("wacht"), h("span",{class:"groei rij",style:"gap:.375rem"}, "Wacht op ", avatar(o,"xs"), " "+NAAM[o]),
-      uitnodigen ? null : porKnop(d.wacht[0])));
+    // niets extra: de sectie "Wacht op" hieronder zegt het al (met Por)
   } else if(!alle.length){
     uit.push(h("div",{class:"leeg"}, ikoon("film","groot"), h("strong",{},"Nog leeg"),
       h("button",{type:"button",class:"hoofd","data-focus":"eerste",onclick:()=>openBlad("toevoegen","eerste")}, ikoon("plus"), "Eerste film")));
@@ -1433,9 +1532,12 @@ function overzicht(){
       h("button",{type:"button",class:"hoofd","data-focus":"eerste",onclick:()=>openBlad("toevoegen","eerste")}, ikoon("plus"), "Nieuwe film")));
   }
   if(d.klaar.length && !d.open.length) uit.push(miniStand());
-  if(d.wacht.length) uit.push(h("section",{class:"sectie"},
-    h("h3",{class:"sectiekop wacht"}, ikoon("wacht"), "Wacht op ", avatar(o,"xs"), NAAM[o], h("span",{class:"aantal"}, d.wacht.length)),
-    h("div",{class:"lijst"}, d.wacht.map(fl=>filmRij(fl,"wacht")))));
+  if(d.wacht.length){
+    const kopje = h("h3",{class:"sectiekop wacht"}, ikoon("wacht"), "Wacht op ", avatar(o,"xs"), NAAM[o], h("span",{class:"aantal"}, d.wacht.length));
+    uit.push(h("section",{class:"sectie"},
+      uitnodigen || d.jij.length ? kopje : h("div",{class:"rij sectierij"}, kopje, porKnop(d.wacht[0])),
+      h("div",{class:"lijst"}, d.wacht.map(fl=>filmRij(fl,"wacht")))));
+  }
   if(d.klaar.length){
     const toon = S.meer ? d.klaar : d.klaar.slice(0,5);
     uit.push(h("section",{class:"sectie"},
@@ -1454,16 +1556,22 @@ function openBlad(soort, terugFocus){
   if(soort==="toevoegen") S.nieuw.fout = "";
   tekenBlad();
   if(!blad.open) blad.showModal();
-  VAK.info.parentNode!==blad && blad.append(VAK.info); VAK.fout.parentNode!==blad && blad.append(VAK.fout);
+  // Meldingen en voorleesvakken mee het blad in: een open blad maakt de rest onzichtbaar voor schermlezers.
+  for(const el of [VAK.info, VAK.fout, SR.info, SR.fout]) if(el.parentNode!==blad) blad.append(el);
   const veld = blad.querySelector("#titel"); if(veld) veld.focus();
 }
 blad.addEventListener("close", ()=>{
-  S.blad = null;
-  document.body.append(VAK.info, VAK.fout);
+  S.blad = null; S.tikSlot = performance.now()+350;
+  document.body.append(VAK.info, VAK.fout, SR.info, SR.fout);
   const doel = S.bladTerug && app.querySelector('[data-focus="'+S.bladTerug+'"]'); if(doel) doel.focus({preventScroll:true});
   S.bladTerug = null; haalIn();
 });
-blad.addEventListener("click", e=>{ if(e.target===blad) blad.close(); }); // tik naast het blad = sluiten
+blad.addEventListener("click", e=>{ // tik naast het blad = sluiten (niet in de eigen rand van het blad)
+  if(e.target!==blad) return;
+  const r = blad.getBoundingClientRect();
+  if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) blad.close();
+});
+function sluitBlad(){ if(blad.open){ S.bladTerug = null; blad.close(); } } // bij een schermwissel: focus niet terugzetten
 function tekenBlad(){
   const sluit = h("button",{type:"button",class:"ikoonknop","aria-label":"Sluiten",onclick:()=>blad.close()}, ikoon("sluit"));
   if(S.blad==="info") return blad.replaceChildren(
@@ -1488,6 +1596,7 @@ function tekenBlad(){
         h("div",{class:"kolom"},
           h("div",{}, h("label",{class:"veldlabel",for:"titel"},"Titel"),
             h("input",{id:"titel",type:"text",maxlength:"120",autocomplete:"off",enterkeyhint:"next",value:n.titel,
+              onkeydown:e=>{ if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); blad.querySelector("#jaar").focus(); } }, // "volgende" = naar Jaar, niet opslaan
               oninput:e=>{ n.titel = e.target.value; n.dubbel = null; const k = blad.querySelector(".dubbel"); if(k) k.remove(); knop.setAttribute("aria-disabled", n.titel.trim() ? "false" : "true"); }})),
           h("div",{style:"max-width:8rem"}, h("label",{class:"veldlabel",for:"jaar"},"Jaar"),
             h("input",{id:"jaar",type:"text",inputmode:"numeric",maxlength:"4",autocomplete:"off",enterkeyhint:"done",value:n.jaar,
@@ -1504,9 +1613,9 @@ function tekenBlad(){
     S.bezig ? [ikoon("laden","draai"), "Toevoegen…"] : [ikoon("plus"), "Toevoegen"]);
   blad.querySelector("form").append(knop);
 }
-const normaal = t => t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const normaal = t => t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
 function dubbel(titel, jaar){
-  const t = normaal(titel);
+  const t = normaal(titel); if(!t) return null; // alleen tekens of emoji: niet als dubbel zien
   return filmsLijst().find(fl=>normaal(fl.titel)===t && (!jaar || !fl.jaar || String(fl.jaar)===jaar));
 }
 async function voegToe(forceer){
@@ -1522,10 +1631,13 @@ async function voegToe(forceer){
     S.films[fl.id] = fl;
     const poster = n.poster;
     S.nieuw = {titel:"",jaar:"",poster:null,dubbel:null,fout:""}; S.bezig = false;
-    blad.close(); tril(TRIL.opgeslagen);
+    sluitBlad(); tril(TRIL.opgeslagen);
     openFilm(fl.id);
     if(poster) bewaarPoster(fl.id, poster);
-  }catch(err){ S.bezig = false; n.fout = "opslaan"; tekenBlad(); tril(TRIL.fout); }
+  }catch(err){
+    S.bezig = false; n.fout = "opslaan"; tekenBlad(); tril(TRIL.fout);
+    if(!blad.open) toast({soort:"fout", ikoon:"fout", tekst:"Niet toegevoegd", code:foutCode(err), actie:{tekst:"Opnieuw", ikoon:"opnieuw", doe:()=>openBlad("toevoegen","nieuw")}});
+  }
 }
 async function bewaarPoster(fid, data){
   try{ await opslag.bewaarPoster(fid, data); S.posters[fid] = data; bijWijziging(); }
@@ -1560,31 +1672,43 @@ function kiezer(o){
   }
   toon(iHuidig, false);
   const index = e => { const r = balken.getBoundingClientRect(); return Math.max(0, Math.min(9, Math.floor((e.clientX-r.left)/r.width*10))); };
-  let veeg = false, laatste = iHuidig;
+  // Tik of veeg: pas bij bewegen voorbeeld en tikje (scrollen over de kiezer trilt dus niet); loslaten = opslaan.
+  let veeg = false, laatste = -2, begin = -1;
   balken.addEventListener("pointerdown", e=>{
     if(e.button>0) return;
     veeg = true; S.veegt = true; try{ balken.setPointerCapture(e.pointerId); }catch(_){}
-    laatste = index(e); toon(laatste, true); tril(TRIL.tik);
+    begin = index(e); laatste = -2;
   });
   balken.addEventListener("pointermove", e=>{
     if(!(veeg || e.pointerType==="mouse")) return;
-    const i = index(e); if(i===laatste && veeg) return;
+    const i = index(e); if(i===laatste) return;
     laatste = i; toon(i, true); if(veeg) tril(TRIL.tik);
   });
   balken.addEventListener("pointerup", ()=>{
     if(!veeg) return;
     veeg = false; S.veegt = false;
-    o.kies(WAARDEN[laatste]);
+    o.kies(WAARDEN[laatste<0 ? begin : laatste]);
     if(balken.isConnected) toon(iHuidig, false);
     haalIn();
   });
-  balken.addEventListener("pointercancel", ()=>{ veeg = false; S.veegt = false; toon(iHuidig, false); haalIn(); });
-  balken.addEventListener("pointerleave", e=>{ if(!veeg && e.pointerType==="mouse"){ laatste = iHuidig; toon(iHuidig, false); } });
+  balken.addEventListener("pointercancel", ()=>{ veeg = false; S.veegt = false; laatste = -2; toon(iHuidig, false); haalIn(); });
+  balken.addEventListener("pointerleave", e=>{ if(!veeg && e.pointerType==="mouse"){ laatste = -2; toon(iHuidig, false); } });
+  // Toetsen: pijlen tonen alleen een voorbeeld (roving tabindex); spatie of Enter slaat op via de knop.
+  let kijk = iHuidig;
+  const richt = i => knoppen.forEach((b,j)=>b.tabIndex = j===i ? 0 : -1);
   balken.addEventListener("keydown", e=>{
     const d = {ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];
-    const i = d ? Math.max(0, Math.min(9, (iHuidig<0 ? (d>0?-1:10) : iHuidig) + d)) : e.key==="Home" ? 0 : e.key==="End" ? 9 : null;
+    const i = d ? Math.max(0, Math.min(9, (kijk<0 ? (d>0?-1:10) : kijk) + d)) : e.key==="Home" ? 0 : e.key==="End" ? 9 : null;
     if(i==null) return;
-    e.preventDefault(); S.focusNa = id+"-"+i; o.kies(WAARDEN[i]);
+    e.preventDefault(); kijk = i; richt(i); knoppen[i].focus(); toon(i, true);
+  });
+  balken.addEventListener("focusin", e=>{ // focus terug na een nieuwe weergave: voorbeeld daar verder
+    const j = knoppen.indexOf(e.target);
+    if(j>=0 && j!==kijk && !(kijk<0 && j===0)){ kijk = j; richt(j); toon(j, j!==iHuidig); }
+  });
+  balken.addEventListener("focusout", e=>{
+    if(balken.contains(e.relatedTarget)) return;
+    kijk = iHuidig; richt(iHuidig<0 ? 0 : iHuidig); if(!veeg) toon(iHuidig, false);
   });
   const okSt = o.flits && flitsStijl(o.flits, 400), schudSt = o.schud && flitsStijl(o.schud, 250);
   return h("div",{class:"kiezer sp-"+speler+(schudSt?" schud":""),style:schudSt},
@@ -1609,9 +1733,11 @@ function filmKiezer(fid, k){
 }
 function kortRij(fid, k){
   const eigen = k==="eigen", o = ander(S.me), w = actueel(fid,k);
+  const okSt = flitsStijl("ok-"+fid+"-"+k, 400); // net opgeslagen en ingeklapt: vinkje laten oppoppen
   return h("div",{class:"rijkort sp-"+(eigen ? S.me : o)},
     ikoon(eigen ? "hart" : k),
     h("span",{class:"label"}, eigen ? "Jouw rating" : [k==="vooraf" ? "Gok vooraf" : "Gok achteraf", " ", avatar(o,"xs")]),
+    okSt ? h("span",{class:"opslag ok pop",style:okSt}, ikoon("check")) : null,
     sterren(w,"klein"), h("span",{class:"getal"}, f(w)),
     h("button",{type:"button",class:"ikoonknop","aria-label":(eigen ? "Rating" : k==="vooraf" ? "Gok vooraf" : "Gok achteraf")+" wijzigen","aria-expanded":"false","data-focus":"wijzig-"+k,
       onclick:()=>{ S.uitklap.add(fid+":"+k); S.focusNa = "k-"+k+"-"+Math.max(0, WAARDEN.indexOf(w)); render(); }}, ikoon("potlood")));
@@ -1642,16 +1768,15 @@ function volgendeBlok(fid){
     : h("button",{type:"button",class:"hoofd breed","data-focus":"volgende",onclick:()=>ga("overzicht")}, ikoon("check"), "Klaar"));
 }
 function filmScherm(){
-  const fl = S.films[S.filmId];
-  if(!fl || S.weg.has(fl.id)) return [...kop(),
-    !S.klaar.films ? h("div",{class:"kolom","aria-busy":"true"}, h("span",{class:"sr"},"Laden"), h("div",{class:"skelet",style:"height:9rem"}))
+  const fl = S.films[S.filmId], geladen = S.klaar.films && S.klaar.invoer;
+  if(!fl || S.weg.has(fl.id) || !geladen) return [...kop(), // zonder invoer zou een afgeronde film een lege kiezer tonen
+    !geladen ? h("div",{class:"kolom","aria-busy":"true"}, h("span",{class:"sr"},"Laden"), h("div",{class:"skelet",style:"height:9rem"}))
       : h("div",{class:"leeg"}, ikoon("film","groot"), kopKnop("Film is weg"),
           h("button",{type:"button",class:"hoofd","data-focus":"terug",onclick:()=>ga("overzicht")}, ikoon("terug"), "Films")),
     onderbalk()];
   const fid = fl.id, st = stap(fid), me = S.me, poster = S.posters[fid];
   const inp = plaatjeInvoer(d=>bewaarPoster(fid, d));
-  const kopje = [
-    h("button",{type:"button",class:"tekst",style:"align-self:flex-start;margin-top:var(--s2)","data-focus":"terug",onclick:()=>ga("overzicht")}, ikoon("terug"), "Films"),
+  const kopje = [ // "Films" (terug) staat in de kop: zo komt de kiezer hoger in beeld
     h("div",{class:"filmkop"},
       inp,
       sleepPlaatje(h("button",{type:"button",class:"posterknop","data-focus":"poster","aria-label":poster ? "Poster wijzigen" : "Poster kiezen",onclick:()=>inp.click()},
@@ -1665,7 +1790,7 @@ function filmScherm(){
       h("span",{class:"cadeau",style:fase(3000)}, ikoon("cadeau","groot")),
       h("div",{class:"zes","aria-hidden":"true"}, SP.map(s=>h("span",{class:"kant sp-"+s}, avatar(s,"xs"), h("i"), h("i"), h("i")))),
       h("button",{type:"button",class:"hoofd breed","data-focus":"onthul",onclick:()=>onthul(fid)}, ikoon("cadeau"), "Onthul!")));
-    else blokken.push(uitslag(fid, {anim:S.animFilm===fid}), volgendeBlok(fid));
+    else blokken.push(uitslag(fid, {anim:S.animFilm===fid}));
   } else if(st==="vooraf"){
     const mijn = bewaard(fid,me,"vooraf"), open = actueel(fid,"vooraf")==null || S.uitklap.has(fid+":vooraf") || S.bewerk.has(fid+":vooraf");
     blokken.push(open ? h("section",{class:"blok"+(mijn==null?" actief":"")}, h("h3",{}, ikoon("vooraf"), "Vooraf"), filmKiezer(fid,"vooraf")) : kortRij(fid,"vooraf"));
@@ -1713,8 +1838,8 @@ function spoor(fid, s, anim){
       h("i",{}, w===v ? ikoon("vooraf") : null, w===a ? ikoon("achteraf") : null), h("b")))),
     h("div",{class:"spoorschaal","aria-hidden":"true"}, h("span",{},"0,5"), h("span",{},"5")),
     h("div",{class:"chips","aria-hidden":"true"},
-      h("span",{class:"chip"}, ikoon("vooraf"), getal(sc.v, s==="alex"?0:1)),
-      h("span",{class:"chip"}, ikoon("achteraf"), getal(sc.a, s==="alex"?0:1)),
+      h("span",{class:"chip"}, ikoon("vooraf"), getal(sc.v, s==="alex"?0:1), h("small",{}," pt")),
+      h("span",{class:"chip"}, ikoon("achteraf"), getal(sc.a, s==="alex"?0:1), h("small",{}," pt")),
       sc.v===10 || sc.a===10 ? h("span",{class:"chip raak"}, ikoon("doel"), "Raak!") : null),
     h("p",{class:"sr"}, NAAM[s]+" gokte "+f(v)+" en "+f(a)+". "+NAAM[o]+" gaf "+f(echt)+". "+f(sc.v)+" en "+f(sc.a)+" punten."));
 }
@@ -1746,12 +1871,12 @@ function uitslag(fid, opt){
   const d = inStand ? null : indeling();
   return h("div",{class:"kolom",style:"gap:var(--s4)"},
     inStand ? null : banner,
+    inStand ? null : volgendeBlok(fid), // de ene oranje knop direct onder de uitslag, in beeld
     SP.map(s=>spoor(fid, s, anim)),
     reeks>=2 ? h("div",{class:"chips"}, h("span",{class:"chip reeks"}, ikoon("vlam"), NAAM[w]+" "+reeks+" op rij")) : null,
-    inStand ? null : d.open.length ? h("button",{type:"button",class:"hoofd breed","data-focus":"nog-open",onclick:()=>openFilm(d.open[0].id)}, ikoon("cadeau"), "Nog "+d.open.length+" open")
-      : miniStand(),
+    inStand || d.open.length ? null : miniStand(), // stand pas als er niets meer open staat (geen spoilers)
     h("details",{class:"details","data-id":"d-"+fid+(inStand?"-s":"")},
-      h("summary",{}, ikoon("info"), "Details", ikoon("open","pijl")),
+      h("summary",{"data-focus":"sum-d-"+fid+(inStand?"-s":"")}, ikoon("info"), "Details", ikoon("open","pijl")),
       h("div",{class:"kolom"}, tabel, h("p",{class:"dim formule"}, ikoon("doel"), "10 − 2 × verschil"))));
 }
 
@@ -1782,9 +1907,17 @@ function standScherm(){
   const lijst = filmsLijst().filter(fl=>stap(fl.id)==="onthuld");
   const gesorteerd = S.sorteer==="oud" ? lijst.slice().reverse() : S.sorteer==="az" ? lijst.slice().sort((a,b)=>a.titel.localeCompare(b.titel,"nl")) : lijst;
   const zoekNorm = normaal(S.zoek);
-  const items = gesorteerd.map(fl=>h("details",{class:"film","data-id":"u-"+fl.id,"data-zoek":normaal(filmNaam(fl)),hidden:zoekNorm && !normaal(filmNaam(fl)).includes(zoekNorm)},
-    h("summary",{}, posterEl(S.posters[fl.id]), h("span",{class:"titel"}, fl.titel), uitslagKort(fl.id), ikoon("open","pijl")),
-    h("div",{class:"kolom"}, uitslag(fl.id, {inStand:true}))));
+  // Inhoud pas bij openklappen bouwen (scheelt veel bij lange lijsten); wat open stond meteen.
+  const vul = (dt, id) => { if(dt.dataset.gevuld) return; dt.dataset.gevuld = "1"; dt.append(h("div",{class:"kolom"}, uitslag(id, {inStand:true})));
+    dt.querySelectorAll("details[data-id]").forEach(x=>{ if(S.openD && S.openD.has(x.dataset.id)) x.open = true; }); };
+  const items = gesorteerd.map(fl=>{
+    const zoek = normaal(filmNaam(fl));
+    const dt = h("details",{class:"film","data-id":"u-"+fl.id,"data-zoek":zoek,hidden:!!zoekNorm && !zoek.includes(zoekNorm),
+      ontoggle:e=>{ if(e.currentTarget.open) vul(e.currentTarget, fl.id); }},
+      h("summary",{"data-focus":"sum-u-"+fl.id}, posterEl(S.posters[fl.id]), h("span",{class:"titel"}, fl.titel), uitslagKort(fl.id), ikoon("open","pijl")));
+    if(S.openD && S.openD.has("u-"+fl.id)) vul(dt, fl.id);
+    return dt;
+  });
   const sorteerKnop = (id, ik, t) => h("button",{type:"button","aria-pressed":S.sorteer===id?"true":"false","data-focus":"sort-"+id,onclick:()=>{ S.sorteer = id; render(); }}, ikoon(ik), t);
   return [...uit,
     h("div",{class:"standkop"}, SP.map(s=>h("div",{class:"kant sp-"+s+(w===s?" won":"")},
@@ -1802,12 +1935,12 @@ function standScherm(){
         h("span",{class:"sr"}, "Laatste "+st.vorm.length+": "+st.vorm.map(x=>x ? NAAM[x] : "gelijk").join(", ")))),
     h("section",{class:"sectie"},
       h("h3",{class:"sectiekop"}, ikoon("film"), "Uitslagen", h("span",{class:"aantal"}, lijst.length)),
-      lijst.length>6 ? h("div",{class:"zoekvak"}, ikoon("zoek"),
+      lijst.length>6 || zoekNorm ? h("div",{class:"zoekvak"}, ikoon("zoek"),
         h("input",{type:"search","aria-label":"Zoek film",placeholder:"Zoek",value:S.zoek,"data-focus":"zoek",oninput:e=>{
           S.zoek = e.target.value; const z = normaal(S.zoek);
           app.querySelectorAll("details.film").forEach(dt=>{ dt.hidden = !!z && !dt.dataset.zoek.includes(z); });
         }})) : null,
-      lijst.length>1 ? h("div",{class:"sorteer",role:"group","aria-label":"Sorteer"}, sorteerKnop("nieuw","sorteer","Nieuw"), sorteerKnop("oud","sorteer","Oud"), sorteerKnop("az","letter","A–Z")) : null,
+      lijst.length>1 ? h("div",{class:"sorteer",role:"group","aria-label":"Sorteer"}, sorteerKnop("nieuw","pijlneer","Nieuwst"), sorteerKnop("oud","pijlop","Oudst"), sorteerKnop("az","letter","A–Z")) : null,
       h("div",{}, items)),
     onderbalk()];
 }
@@ -1897,21 +2030,31 @@ function render(){
     const fl = S.films[S.filmId];
     if(fl && !S.weg.has(fl.id) && stap(fl.id)==="onthuld" && !S.gezien.has(fl.id) && !S.onthullen.has(fl.id)) return onthul(fl.id);
   }
+  S.veegt = false; // een nieuwe weergave gooit een lopende veeg weg (pointerup komt dan nooit)
   const y = scrollY, sleutel = S.scherm+":"+(S.scherm==="film" ? S.filmId : "");
-  const openD = new Set([...app.querySelectorAll("details[open][data-id]")].map(d=>d.dataset.id));
+  const openD = S.openD = new Set([...app.querySelectorAll("details[open][data-id]")].map(d=>d.dataset.id));
   const nieuwScherm = S.vorigScherm!=null && sleutel!==S.vorigScherm;
   let focus = S.focusNa; S.focusNa = null;
   if(!focus && nieuwScherm) focus = "kop";
   if(nieuwScherm){ // oude foutmelding hoort bij het vorige scherm; melding over de film die nu open is ook weg
     if(T.fout && performance.now()-T.fout.sinds>1000) sluitToast("fout", true);
     if(T.info && T.info.film && S.scherm==="film" && T.info.film===S.filmId) sluitToast("info");
+    S.tikSlot = performance.now()+350;
+    if(!S.inPop) volgGeschiedenis();
   }
-  if(!focus){ const a = document.activeElement; if(a && a!==document.body && app.contains(a) && a.dataset) focus = a.dataset.focus || null; }
+  const a0 = document.activeElement, focusInApp = !!a0 && a0!==document.body && app.contains(a0);
+  if(!focus && focusInApp && a0.dataset) focus = a0.dataset.focus || null;
   if(S.scherm!=="instellingen") S.avatarOpen = null;
-  app.replaceChildren(...[scherm()].flat(Infinity).filter(Boolean));
+  S.tekent = true; S.indelingCache = null; // indeling() één keer per weergave uitrekenen
+  try{ app.replaceChildren(...[scherm()].flat(Infinity).filter(Boolean)); }
+  finally{ S.tekent = false; S.indelingCache = null; }
   document.body.classList.toggle("met-balk", !!app.querySelector(".onder"));
   app.querySelectorAll("details[data-id]").forEach(d=>{ if(openD.has(d.dataset.id)) d.open = true; });
-  if(focus && !blad.open){ const el = app.querySelector('[data-focus="'+focus+'"]'); if(el) el.focus({preventScroll:true}); }
+  if((focus || focusInApp) && !blad.open){ // eerste bestaande doel; was de focus echt kwijt, dan naar de kop
+    const el = [].concat(focus || []).map(x=>app.querySelector('[data-focus="'+x+'"]')).find(Boolean)
+      || (!document.activeElement || document.activeElement===document.body ? app.querySelector('[data-focus="kop"]') : null);
+    if(el) el.focus({preventScroll:true});
+  }
   if(!nieuwScherm) scrollTo(0,y);
   S.vorigScherm = sleutel;
   if(S.animFilm && app.querySelector(".tel")) requestAnimationFrame(tellen);
@@ -1926,7 +2069,7 @@ function magTekenen(){
 function bijWijziging(){
   werkBadgeBij(); // titel en favicon ook als de weergave wacht
   if(S.scherm==="start" || S.scherm==="naam" || S.scherm==="laden" || !S.me) return;
-  if(S.openNa && S.klaar.films){ const id = S.openNa; S.openNa = null; if(S.films[id]) return openFilm(id); }
+  if(S.openNa && S.klaar.films && S.klaar.invoer){ const id = S.openNa; S.openNa = null; if(S.films[id]) return openFilm(id); }
   if(!magTekenen()){ S.wachtRender = true; return; }
   S.wachtRender = false;
   render();
@@ -1952,42 +2095,69 @@ document.addEventListener("keydown", e=>{
 /* ---------- Start ----------
    Bij openen: onthouden room en naam direct herstellen, mits deze naam niet naar een ander apparaat is gegaan.
    Een link ?room=N&film=id (Deel of Por) gaat voor. */
-async function opstart(){
-  const q = new URLSearchParams(location.search), linkRoom = q.get("room"), linkFilm = q.get("film");
-  if(linkRoom!=null || linkFilm!=null) history.replaceState(null, "", location.pathname + location.hash);
-  let r = lees("reetins-room"), m = lees("reetins-me");
-  if(linkRoom && CODE.test(linkRoom)){
-    if(linkFilm && /^[0-9a-f-]{36}$/i.test(linkFilm)) S.openNa = linkFilm;
-    if(linkRoom!==r){ // andere room via een link: oude naam vrijgeven en opnieuw kiezen
-      if(r && CODE.test(r) && SP.includes(m) && await opslag.init()) opslag.claim(r, m, null).catch(()=>{});
-      r = linkRoom; m = null; schrijf("reetins-room", r); schrijf("reetins-me", null);
-    }
+/* Eenmalig: link uit de adresbalk halen; na herladen de film onthouden die open stond. */
+const BEGIN = (()=>{
+  const q = new URLSearchParams(location.search), r = q.get("room"), f = q.get("film"), hs = history.state;
+  const b = {room: r && CODE.test(r) ? r : null, film: f && /^[0-9a-f-]{36}$/i.test(f) ? f : null, terug:null};
+  if(r!=null || f!=null) history.replaceState(null, "", location.pathname + location.hash);
+  else if(hs && hs.r){ // stond bovenop (film, stand, instellingen): terug naar de basis, de film gaat straks weer open
+    if(hs.scherm==="film" && hs.filmId) b.terug = {room:hs.room, film:hs.filmId};
+    S.stilTerug = true; history.back();
   }
+  return b;
+})();
+let opstartBezig = false;
+async function opstart(){
+  if(opstartBezig) return;
+  opstartBezig = true; clearTimeout(S.opstartTimer); S.opstartFout = null;
+  try{ await opstartStap(); }finally{ opstartBezig = false; }
+}
+function opstartOpnieuw(){ // knop, weer online of na 5 s
+  if(!S.opstartFout) return;
+  if(S.opstartFout==="lib") return location.reload(); // de databasebibliotheek laadde niet: alleen herladen helpt
+  opstart();
+}
+window.addEventListener("online", opstartOpnieuw);
+async function opstartStap(){
+  let r = lees("reetins-room"), m = lees("reetins-me"), vorige = null;
+  if(BEGIN.room && BEGIN.room!==r){ vorige = {r, m}; r = BEGIN.room; m = null; } // pas wisselen als die room bestaat
+  if(BEGIN.room && BEGIN.film) S.openNa = BEGIN.film;
+  else if(!BEGIN.room && BEGIN.terug && BEGIN.terug.room===r) S.openNa = BEGIN.terug.film;
   if(!(r && CODE.test(r))){ // geen of oude (zescijferige) room: opnieuw kiezen
     if(r){ schrijf("reetins-room", null); schrijf("reetins-me", null); }
     schrijf("reetins-pogingen", null); // restant van de oude codeblokkade
-    render(); laadRooms(); return;
+    S.scherm = "start"; render(); laadRooms(); return;
   }
   S.room = r; S.scherm = "laden"; render();
   try{
-    if(!(await opslag.init())) throw 0;
+    if(!(await opslag.init())) throw {code:"lib"};
     if(!(await opslag.roomBestaat(r))){
-      S.room = null; S.openNa = null; schrijf("reetins-room", null); schrijf("reetins-me", null);
-      S.scherm = "start"; render(); laadRooms();
-      return toast({soort:"fout", ikoon:"fout", tekst:"Room "+r+" is weg"});
+      S.openNa = null; toast({soort:"fout", ikoon:"fout", tekst:"Room "+r+" is weg"});
+      if(vorige && vorige.r && CODE.test(vorige.r)){ BEGIN.room = null; return opstartStap(); } // dode link: in je eigen room blijven
+      S.room = null; schrijf("reetins-room", null); schrijf("reetins-me", null);
+      S.scherm = "start"; render(); laadRooms(); return;
+    }
+    if(vorige){ // de room uit de link bestaat: oude naam vrijgeven en opnieuw kiezen
+      if(vorige.r && CODE.test(vorige.r) && SP.includes(vorige.m)) opslag.claim(vorige.r, vorige.m, null).catch(()=>{});
+      schrijf("reetins-room", r); schrijf("reetins-me", null);
     }
     S.rooms.add(r);
     if(SP.includes(m)){
       const c = await opslag.leesClaims(r);
       if(!c[m] || c[m]===apparaat){
-        await opslag.claim(r, m, apparaat);
-        S.me = m; S.scherm = "overzicht"; laadGezien(); verbind(r); return render();
+        await opslag.claim(r, m, apparaat).catch(()=>{}); // mislukt: controleerClaim probeert het zo opnieuw
+        S.me = m; S.scherm = "overzicht"; S.onthullen = new Set(); laadGezien(); verbind(r); return render();
       }
-      toast({ikoon:"wissel", tekst:NAAM[m]+" zit nu op ander toestel"});
+      toast({ikoon:"wissel", tekst:NAAM[m]+" zit nu op een ander toestel"});
       schrijf("reetins-me", null);
     }
     S.scherm = "naam"; S.claims = null; render(); laadClaims();
   }catch(e){
+    if(SP.includes(m)){ // bekende speler: blijven en opnieuw proberen, niets vergeten
+      S.opstartFout = e && e.code==="lib" ? "lib" : "net"; S.scherm = "laden"; render();
+      if(S.opstartFout==="net") S.opstartTimer = setTimeout(opstartOpnieuw, 5000);
+      return;
+    }
     S.scherm = "start"; render(); laadRooms();
     toast({soort:"fout", ikoon:"offline", tekst:"Geen verbinding", actie:{tekst:"Herlaad", ikoon:"opnieuw", doe:()=>location.reload()}});
   }
