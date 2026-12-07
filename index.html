@@ -193,8 +193,9 @@ const opslag = {
   },
   async claim(code, naam, apparaat){ ok(await this.db.from("claims").upsert({room:code, naam, apparaat, ts:Date.now()})); },
   /* Volgt een tabel van de huidige room: alles ophalen telkens als het live-kanaal (weer) staat,
-     daarna losse wijzigingen. zet(rijen, alles) krijgt bij alles=true de volledige lijst. */
-  abonneer(tabel, zet, bijFout){
+     daarna losse wijzigingen. zet(rijen, alles) krijgt bij alles=true de volledige lijst.
+     wis(oud), optioneel: een rij is verwijderd; oud bevat alleen de primaire sleutel. */
+  abonneer(tabel, zet, bijFout, wis){
     const room = this.room, db = this.db, groot = tabel==="posters";
     let weg = false, live = false, laatste = 0, tussendoor = null, timer = 0;
     const alles = async()=>{
@@ -203,23 +204,26 @@ const opslag = {
       if(weg || n!==laatste) return;
       const extra = tussendoor; tussendoor = null;
       if(error){ timer = setTimeout(alles, 5000); return bijFout(error); } // over 5 s opnieuw proberen
-      zet(data, true); if(extra.length) zet(extra, false); // wijzigingen tijdens het ophalen niet kwijtraken
+      zet(data, true); extra.forEach(f=>f()); // wijzigingen tijdens het ophalen niet kwijtraken
     };
+    const pas = f => { if(weg) return; if(tussendoor) tussendoor.push(f); f(); };
     // Kleine tabellen meteen ophalen; posters (groot) pas als het kanaal staat, of na 3 s als dat niet lukt.
     if(groot) timer = setTimeout(()=>{ if(!live) alles(); }, 3000); else alles();
     // wait: SUBSCRIBED pas melden als de server echt wijzigingen doorgeeft, zodat de inhaalronde niets mist.
-    const kanaal = db.channel("reetins-"+tabel+"-"+room+"-"+(++kanaalNr), {config:{postgres_changes_options:{wait:true}}})
-      .on("postgres_changes", {event:"*", schema:"public", table:tabel, filter:"room=eq."+room}, async p=>{
-        let r = p.new; if(!r || !Object.keys(r).length) return;
-        if(tabel==="posters"){ // grote rij: los ophalen zodat de afbeelding altijd compleet is
-          const {data} = await db.from("posters").select("*").eq("film", r.film).maybeSingle();
-          if(!data) return; r = data;
-        }
-        if(weg) return;
-        if(tussendoor) tussendoor.push(r);
-        zet([r], false);
-      })
-      .subscribe(status=>{ live = status==="SUBSCRIBED"; if(live) alles(); });
+    const kanaal = db.channel("reetins-"+tabel+"-"+room+"-"+(++kanaalNr), {config:{postgres_changes_options:{wait:true}}});
+    kanaal.on("postgres_changes", {event:"*", schema:"public", table:tabel, filter:"room=eq."+room}, async p=>{
+      let r = p.new; if(!r || !Object.keys(r).length) return;
+      if(groot){ // grote rij: los ophalen zodat de afbeelding altijd compleet is
+        const {data} = await db.from("posters").select("*").eq("film", r.film).maybeSingle();
+        if(!data) return; r = data;
+      }
+      pas(()=>zet([r], false));
+    });
+    // Verwijderen is niet per room te filteren, dus alle verwijderingen van deze tabel; wis() negeert onbekende.
+    if(wis) kanaal.on("postgres_changes", {event:"DELETE", schema:"public", table:tabel}, p=>{
+      if(p.old && Object.keys(p.old).length) pas(()=>wis(p.old));
+    });
+    kanaal.subscribe(status=>{ live = status==="SUBSCRIBED"; if(live) alles(); });
     const stop = ()=>{ weg = true; clearTimeout(timer); db.removeChannel(kanaal); };
     stop.vernieuw = groot ? null : alles;
     return stop;
@@ -270,13 +274,20 @@ function verbind(code){
   S.timer = setTimeout(()=>{ if(!(S.klaar.films&&S.klaar.invoer)){ S.traag = true; render(); } },10000);
   const fout = e=>{ S.fout = "Verbinding verloren ("+(e&&e.code||"fout")+"). Herlaad de pagina."; render(); };
   // Elke tabel komt in een object in S, op sleutel; bij alles=true wordt het hele object vervangen.
-  const volg = (tabel, sleutel, waarde=r=>r) => opslag.abonneer(tabel, (rijen, alles)=>{
+  const volg = (tabel, sleutel, waarde=r=>r, wis) => opslag.abonneer(tabel, (rijen, alles)=>{
     if(alles){ S[tabel] = {}; S.fout = ""; if(tabel in S.klaar) S.klaar[tabel] = true; } // gelukt: eerdere verbindingsfout weg
     rijen.forEach(r=>S[tabel][sleutel(r)] = waarde(r));
     bijWijziging();
-  }, fout);
+  }, fout, wis);
+  // Film verwijderd (ook door de ander): poster en ratings gaan in de database mee, hier ook weghalen.
+  const filmWeg = ({id}) => {
+    if(!(id in S.films)) return;
+    delete S.films[id]; delete S.posters[id]; delete S.draft[id];
+    SP.forEach(s=>delete S.invoer[id+"_"+s]);
+    bijWijziging();
+  };
   S.afmelden = [
-    volg("films", r=>r.id),
+    volg("films", r=>r.id, undefined, filmWeg),
     volg("invoer", r=>r.film+"_"+r.speler),
     volg("posters", r=>r.film, r=>r.data)
   ];
