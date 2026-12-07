@@ -19,4 +19,5 @@ Lokaal draaien: open `index.html` in een browser, of `python3 -m http.server` in
 
 Testen zonder Supabase: `node test/server.js 8787` start een nagebootste database (in het geheugen,
 met live-updates) en serveert de app op http://localhost:8787. `node test/e2e.js` en `node test/e2e2.js`
-spelen met Playwright twee apparaten na en maken schermafdrukken in `test/shots*/`.
+spelen met Playwright twee apparaten na en maken schermafdrukken in `test/shots*/`. `node test/e2e3.js`
+test de randgevallen uit de review (dubbel tikken, terugknop, offline starten, 320 px met XL-tekst, …).

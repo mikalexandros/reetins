@@ -27,6 +27,9 @@ async function seed(){
 (async () => {
   await seed();
   const browser = await chromium.launch();
+  // Echte gebruikers tikken niet binnen 350 ms na een schermwissel (dubbeltik-slot in de app): klikken wacht daarop.
+  { const proto = Object.getPrototypeOf((await (await browser.newContext()).newPage()).locator("body")), klik = proto.click;
+    proto.click = async function(o){ await this.page().waitForFunction(()=>!(typeof S!=="undefined" && performance.now()<S.tikSlot)).catch(()=>{}); return klik.call(this, o); }; }
   const mk = async (naam, ls, opts={}) => {
     const c = await browser.newContext({viewport:{width:390, height:844}, acceptDownloads:true, ...opts});
     await c.addInitScript(o => { if(!sessionStorage.getItem("init")){ sessionStorage.setItem("init","1"); for(const [k,v] of Object.entries(o)) localStorage.setItem(k,v); } }, ls);
@@ -91,7 +94,7 @@ async function seed(){
   await A.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
   await A.waitForTimeout(600);
   check(await A.locator(".naamknop").count()===2, "A: terug naar naam kiezen na overname");
-  check(await A.locator("#toast .toast").innerText().then(t=>t.includes("Alex zit nu op ander toestel")), "A: melding overname");
+  check(await A.locator("#toast .toast").innerText().then(t=>t.includes("Alex zit nu op een ander toestel")), "A: melding overname");
   await shot(A, "04-A-overgenomen");
   await cC.close();
 
@@ -109,14 +112,21 @@ async function seed(){
   check(await A.locator(".balken").count()===2, "A: achteraf-fase toont 2 kiezers (vooraf ingeklapt)");
   check(await A.locator(".rijkort").count()===1, "A: vooraf als korte rij");
   await shot(A, "06-A-achteraf");
-  // Toetsenbord: focus op radio achteraf, pijl rechts
-  await A.locator(".balken").nth(0).locator("button").nth(0).focus();
+  // Toetsenbord: pijlen tonen alleen een voorbeeld, spatie slaat op
+  const achteraf = () => A.evaluate(id=>S.invoer[id+"_alex"] ? S.invoer[id+"_alex"].achteraf : null, F[3]);
+  await A.locator('[data-focus="k-achteraf-0"]').focus();
   await A.keyboard.press("ArrowRight"); await A.waitForTimeout(300);
   await A.keyboard.press("ArrowRight"); await A.waitForTimeout(400);
   const foc = await A.evaluate(()=>document.activeElement && document.activeElement.dataset.focus);
   check(foc==="k-achteraf-1", "toetsenbord: focus blijft op de kiezer ("+foc+")");
-  const waarde = await A.evaluate(()=>S.invoer[Object.keys(S.films).find(k=>S.films[k].titel==="Open film")+"_alex"].achteraf);
-  check(waarde===1, "toetsenbord: achteraf 1 opgeslagen ("+waarde+")");
+  check(await achteraf()===null, "toetsenbord: pijlen slaan niets op ("+await achteraf()+")");
+  await A.keyboard.press("Space"); await A.waitForTimeout(700);
+  const waarde = await achteraf();
+  check(waarde===1, "toetsenbord: spatie slaat achteraf 1 op ("+waarde+")");
+  const foc2 = await A.evaluate(()=>document.activeElement && document.activeElement.dataset.focus);
+  check(foc2==="k-eigen-0", "na eerste keuze: kiezer ingeklapt, focus naar Jouw rating ("+foc2+")");
+  check(await A.locator(".rijkort").count()===2, "achteraf als korte rij na eerste keuze");
+  await A.getByRole("button",{name:"Gok achteraf wijzigen"}).click(); await A.waitForTimeout(300);
   await A.getByRole("button",{name:"Wis gok"}).click(); await A.waitForTimeout(500);
   check(await A.evaluate(id=>S.invoer[id+"_alex"].achteraf, F[3])===null, "wis: achteraf leeg");
   await A.locator("#toast .toast button").click(); await A.waitForTimeout(500);
